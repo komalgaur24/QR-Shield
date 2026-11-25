@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">QRShield</string>
+    <string name="shortcut_scan_short">QR स्कैन</string>
+    <string name="shortcut_scan_long">सुरक्षित QR स्कैन करें</string>
+    <string name="shortcut_paste_short">URL जांचें</string>
+    <string name="shortcut_paste_long">पेस्ट किए गए पेलोड की जांच करें</string>
+    <string name="tile_scan_label">QRShield स्कैन</string>
+    <string name="nav_scan">स्कैन</string>
+    <string name="nav_ops">थ्रेट ऑप्स</string>
+    <string name="nav_history">इतिहास</string>
+    <string name="nav_guard">सुरक्षा</string>
+    <string name="tagline">स्कैन करें। आँख मूँदकर भरोसा न करें।</string>
+    <string name="subtitle">टैप करने से पहले QR फ़िशिंग रोकें</string>
+    <string name="verdict_safe">सुरक्षित</string>
+    <string name="verdict_risky">संदिग्ध</string>
+    <string name="verdict_malicious">अवरुद्ध</string>
+    <string name="preliminary_badge">प्रारंभिक · ऑन-डिवाइस</string>
+    <string name="live_checked_badge">लाइव पुनः जांच (N13)</string>
+    <string name="incomplete_badge">अधूरा विश्लेषण · सुरक्षित रोक</string>
+    <string name="uncalibrated_badge">नियम-आधारित (अंशांकित नहीं)</string>
+    <string name="demo_data_badge">डेमो डेटा</string>
+    <string name="feed_lag_note">थ्रेट फ़ीड में न होना सुरक्षा की गारंटी नहीं है [7][24]।</string>
+    <string name="rechecking_open_gate">खोलने से पहले गंतव्य की पुनः जांच हो रही है (N13)…</string>
+</resources>

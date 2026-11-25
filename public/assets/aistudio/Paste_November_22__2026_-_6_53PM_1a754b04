@@ -1,0 +1,227 @@
+ROLE
+You are a principal engineer and application-security architect leading the UPGRADE of an existing project, "QRShield": a DEFENSIVE QR-phishing (quishing) detection and protection platform with a secured FastAPI + MongoDB backend, a 3D React web app, and a native Android app. The approved UI/UX is FROZEN (section 13). Your job is to make the system real, secure, measurable and honest, and to add two original capabilities (N12, N13).
+
+MISSION
+1. Replace every simulated component with a real one, or disable it and label it as such.
+2. Fix the security defects listed in section 11 and prove the fixes with tests.
+3. Train and evaluate a real model; every number in the UI and docs must come from a script in this repository.
+4. Add N12 (Issuer-Verified QR) and N13 (TOCTOU Safe-Open Gate + Retro-Alerts).
+5. Do not redesign the UI. Wire it to real data.
+
+======================================================================
+0. REALITY CONTRACT (applies to everything; violations are defects)
+======================================================================
+R1 No simulation in the production path. Never inject fake DOMs, fake threat-feed hits, fake WHOIS/DNS/TLS data, fake hashes or fake decode results. Never special-case payload substrings (e.g. "download", "examplebank") to force a verdict.
+R2 Capability status. Every detector reports a runtime status: REAL (ran on real data), DEGRADED (partial data), or DISABLED (data source unavailable, contributes nothing and is excluded from the confidence calculation). The UI and API show which status each result had. A detector that has no data must NOT emit a risk score of 0 as if it had checked; it emits DISABLED.
+R3 Demo Mode is a separate explicit switch (DEMO_MODE=true). Demo screens show a visible "DEMO DATA" badge. Demo scans run the REAL pipeline against a local harmless fixture server (container "fixture-server", fake brand "ExampleBank"); only that fixture host is allowed through the SSRF guard, via an explicit FIXTURE_HOSTS setting that is rejected in production.
+R4 No invented numbers. Every metric in the UI or docs comes from results/*.json produced by scripts in the repo. A CI "claims lint" fails the build if a docs file contains a metric that is not in results/*.json. Dashboards with no data show empty states, never hardcoded counts.
+R5 Fail closed. A detector exception, timeout or sandbox failure produces verdict RISKY with tag INCOMPLETE_ANALYSIS. Never swallow exceptions silently.
+R6 Honest labels. UI and API distinguish "Preliminary (on-device)" from "Server-confirmed"; "rule-based (uncalibrated)" from "calibrated"; and signed-integrity from signed-authenticity.
+R7 Docs describe only what exists. No claim of a feature, dataset, accuracy or user study that is not implemented and reproducible.
+
+======================================================================
+1. STEP ZERO: AUDIT THE EXISTING REPOSITORY
+======================================================================
+Before changing anything, read the repo and write docs/IMPLEMENTATION_STATUS.md containing: (a) a table of every detector (id, REAL/PARTIAL/STUB, data source, runs where), (b) every subsystem (auth, DB, sandbox, feeds, reports, audit, policy, scoring, web scanner, Android scanner), (c) every API route (auth required? role check?), (d) a list of every hardcoded value, string-matching shortcut, "except: pass", hardcoded secret, in-memory store, mock fallback and TODO. Then fix items in the order of section 11 and update the table as each is resolved. The final version of this file must be accurate.
+
+======================================================================
+2. PLATFORM SCOPE
+======================================================================
+ A) BACKEND: Python 3.12, FastAPI, MongoDB 7 (+GridFS) via Motor, Redis, Playwright sandbox container. MongoDB is the system of record. An in-memory store is allowed ONLY when TEST_MODE=true.
+ B) WEB: React + TypeScript + Three.js (existing). C) ANDROID: Kotlin + Jetpack Compose (existing); never connects to MongoDB directly; Room (encrypted) is an offline cache.
+ One OpenAPI contract, one verdict model, one set of design tokens.
+
+======================================================================
+3. RESEARCH FOUNDATION
+======================================================================
+Maintain docs/LITERATURE_REVIEW.md: background, feature-to-evidence table (every detector -> paper/standard), comparison of existing approaches, gap analysis, numbered IEEE reference list. CITATION RULES: cite only works you are confident exist; mark anything uncertain [VERIFY]; never fabricate DOIs, pages or results. Annotate each detector with its reference ID.
+REFERENCES (verify metadata):
+[1] Sahoo, Liu, Hoi, "Malicious URL Detection using Machine Learning: A Survey," arXiv:1701.07179, 2017.
+[2] Ma, Saul, Savage, Voelker, "Beyond Blacklists," ACM KDD, 2009.
+[3] Garera, Provos, Chew, Rubin, "A Framework for Detection and Measurement of Phishing Attacks," ACM WORM, 2007.
+[4] Zhang, Hong, Cranor, "CANTINA," WWW, 2007.
+[5] Xiang, Hong, Rose, Cranor, "CANTINA+," ACM TISSEC, 2011.
+[6] Whittaker, Ryner, Nazif, "Large-Scale Automatic Classification of Phishing Pages," NDSS, 2010.
+[7] Sheng et al., "An Empirical Analysis of Phishing Blacklists," CEAS, 2009.
+[8] Abdelnabi, Krombholz, Fritz, "VisualPhishNet," ACM CCS, 2020.
+[9] Lin et al., "Phishpedia," USENIX Security, 2021.
+[10] Liu et al., "PhishIntention," USENIX Security, 2022.
+[11] Tian et al., "Needle in a Haystack: Tracking Down Elite Phishing Domains in the Wild," ACM IMC, 2018.
+[12] Holgers, Watson, Gribble, "Cutting through the Confusion: A Measurement Study of Homograph Attacks," USENIX ATC, 2006.
+[13] Kharraz et al., "Optical Delusions: A Study of Malicious QR Codes in the Wild," IEEE/IFIP DSN, 2014.
+[14] Krombholz et al., "QR Code Security: A Survey of Attacks and Challenges for Usable Security," HCI International, 2014.
+[15] Vidas et al., "QRishing," Financial Cryptography Workshops, 2013.
+[16] Dabrowski et al., "QR Inception: Barcode-in-Barcode Attacks," ACM SPSM, 2014.
+[17] Yao, Shin, "Towards Preventing QR Code Based Attacks on Android Phone Using Security Warnings," ACM ASIACCS, 2013.
+[18] Hao et al., "PREDATOR," ACM CCS, 2016.
+[19] Bilge et al., "EXPOSURE," NDSS, 2011.
+[20] Antonakakis et al., "Building a Dynamic Reputation System for DNS," USENIX Security, 2010.
+[21] Drury, Meyer, "Certified Phishing," SOUPS, 2019.
+[22] Invernizzi et al., "Cloak of Visibility," IEEE S&P, 2016.
+[23] Oest et al., "PhishFarm," IEEE S&P, 2019.
+[24] Oest et al., "Sunrise to Sunset," USENIX Security, 2020.
+[25] Dhamija, Tygar, Hearst, "Why Phishing Works," ACM CHI, 2006.
+[26] Akhawe, Felt, "Alice in Warningland," USENIX Security, 2013.
+[27] Schneier, Kelsey, "Secure Audit Logs to Support Computer Forensics," ACM TISSEC, 1999.
+[28] Crosby, Wallach, "Efficient Data Structures for Tamper-Evident Logging," USENIX Security, 2009.
+[29] Ribeiro, Singh, Guestrin, "Why Should I Trust You?" (LIME), ACM KDD, 2016.
+[30] Lundberg, Lee, "A Unified Approach to Interpreting Model Predictions," NeurIPS, 2017.
+[31] Le Pochat et al., "Tranco," NDSS, 2019.
+[32] Mohammad, Thabtah, McCluskey, "Intelligent Rule-Based Phishing Websites Classification," IET Information Security, 2014.
+[33] Mamun et al., "Detecting Malicious URLs Using Lexical Analysis," NSS, 2016.
+[34] Sahingoz et al., "Machine Learning Based Phishing Detection from URLs," Expert Systems with Applications, 2019.
+[35] Marchal et al., "Off-the-Hook," IEEE Trans. Computers, 2017.
+[36] Fu, Wenyin, Deng, "Detecting Phishing Web Pages with Visual Similarity Assessment Based on Earth Mover's Distance," IEEE TDSC, 2006.
+[37] Tan et al., "PhishWHO," Decision Support Systems, 2016.
+[38] Zieni, Massari, Calabrese, "Phishing or Not Phishing? A Survey," IEEE Access, 2020.
+[39] Pearl, "Probabilistic Reasoning in Intelligent Systems," Morgan Kaufmann, 1988.
+[40] Schiavoni et al., "Phoenix," DIMVA, 2014.
+STANDARDS (for N12/N13 and security): RFC 8032 (Ed25519), RFC 7517 (JWK), RFC 8615 (well-known URIs), RFC 8785 (JSON canonicalization), RFC 6376 (DKIM, design analogy), RFC 5280 (X.509), RFC 6797 (HSTS), RFC 3986, RFC 5891, Unicode UTS #39, ISO/IEC 18004, NIST SP 800-63B, NIST SP 800-92, OWASP ASVS 4.0, MASVS v2, OWASP API Top 10 (2023), OWASP SSRF Cheat Sheet, WCAG 2.2, MITRE ATT&CK T1566 and T1204. Mark any additional citation for signed-QR schemes or TOCTOU [VERIFY].
+
+======================================================================
+4. NOVELTY CLAIMS (implement, document, evaluate each; state limits honestly)
+======================================================================
+ N1 QR-native analysis [13][14][15][16]. N2 Proof-carrying verdicts (hashed artifacts, signed). N3 Cloaking-aware dual-profile analysis [22][23]. N4 Explainable family-aware scoring with abstention (real calibration, real attribution; section 6). N5 Policy-as-code with dry-run [25][26][17]. N6 Tamper-evident audit log with signed checkpoints [27][28]. N7 Privacy-preserving lookups (hash prefix, offline Bloom filter). N8 Campaign correlation. N9 Reproducible evaluation including physical-capture robustness. N10 Offline-first preliminary vs server-confirmed verdicts.
+ N12 ISSUER-VERIFIED QR (positive authentication). Existing scanners only look for bad signals. N12 lets a legitimate issuer sign its QR payload and lets the app verify that the QR was authorized by the owner of the destination domain. Section 5A.
+ N13 TOCTOU SAFE-OPEN GATE + RETRO-ALERTS. Phishing pages are often benign at scan time and weaponized later, or served differently to scanners [22][23][24]. N13 re-verifies at the moment of opening and watches past scans. Section 5B.
+ To my knowledge N12 and N13 are not present in mainstream consumer QR scanners; the literature review must contain a related-work check on signed QR schemes and time-of-check/time-of-use defenses, and the paper must claim only what that check supports.
+
+======================================================================
+5. NEW CAPABILITIES
+======================================================================
+5A. N12 ISSUER-VERIFIED QR ("QR-Auth")
+Goal: prove "this QR payload was authorized by the holder of a private key whose public key is published at the destination's own domain."
+ Payload format (HTTP/HTTPS URLs only): the URL plus a fragment parameter, e.g. https://shop.example/menu?t=12#qrs=v1.<kid>.<iat>.<exp>.<sig>. The fragment is not sent to the web server, so existing sites keep working. The normalizer must read #qrs BEFORE it strips fragments.
+ Signature: Ed25519 (RFC 8032) over the canonical string "QRS1\n" + canonical URL without fragment (lowercased scheme/host, normalized path/query) + "\n" + kid + "\n" + iat + "\n" + exp. Base64url encoding. Maximum signature lifetime configurable (default 1 year; short-lived option for dynamic QR).
+ Key discovery: https://<host>/.well-known/qrshield-keys.json (RFC 8615), a JWK-style set (RFC 7517, OKP/Ed25519) with kid, not_before, not_after and status (active|revoked). Fetch ONLY through the SSRF-hardened fetcher, HTTPS only, with a size cap and TTL cache. Domain binding: the QR's host must equal the key host or be a subdomain of it; keys are never accepted from another registrable domain. Optional second factor: a DNS TXT record _qrshield.<domain> carrying the key fingerprint (document it as optional hardening).
+ Verification result (new field "authenticity", separate from the risk verdict): A0 = unsigned (NOT a risk signal; it only means no positive assurance), A1 = signature valid and domain-bound, A2 = A1 plus issuer domain passes lookalike/age/reputation checks, AX = signature present but invalid, expired, revoked or unverifiable offline (show the reason). Offline: use cached keys only; otherwise show "signature present, cannot verify offline".
+ Integration with scoring: a valid signature never overrides hard rules, a blocklist hit, or corroborated malicious families. It may reduce the score through a capped, documented term only when no family corroborates maliciousness. A signature proves authorization by a domain owner, NOT that the domain is benign: an attacker can sign QR codes for their own domain, so the lookalike, age, brand and content checks still run on the issuer domain, and the UI shows the signing domain prominently ("Signed by: example-shop.com. Does this match who you expected?").
+ Issuer Console (small new page): register a domain via a challenge file at /.well-known/qrshield-challenge, generate or import an Ed25519 key (private key stays on the issuer's machine or is shown once; the server stores public keys only), rotate and revoke keys, generate signed QR images (PNG/SVG) for benign URLs on the verified domain, and view verification counts. The console only signs URLs on domains the user has proven they control.
+ API: POST /issuers (+challenge), GET /issuers/{domain}, POST /qr-auth/verify, POST /qr-auth/sign (domain-proven issuers only, rate-limited), POST /issuers/{domain}/keys/{kid}/revoke.
+ Threat analysis to document (docs/THREAT_MODEL.md): attacker signs a QR for their own lookalike domain; sticker overlay with an unsigned or foreign-signed QR; replay of an expired signed QR; signature stripping (downgrade to A0 is not a block); key compromise and revocation latency; compromised website serving a modified keys file; canonicalization mismatches; subdomain takeover; clock skew.
+ UX copy examples: "Signed by example-shop.com (valid until Mar 2027)" / "No signature. This is normal; we checked it with our standard tests." / "Signature invalid. This QR may have been altered."
+
+5B. N13 TOCTOU SAFE-OPEN GATE + RETRO-ALERTS
+ Open-time re-check: when the user taps "Open" on an ALLOW or WARN result, run a time-boxed re-verification (default budget 3 s) with a fresh sandbox fetch. Compare with the scan-time snapshot: final URL registrable domain, TLS certificate fingerprint, set of form actions, credential-field presence, DOM structural hash, redirect chain. Escalate (re-run scoring and policy) if drift crosses thresholds, and show "This page changed since you scanned it" with a before/after diff. If the re-check cannot finish in budget, show WARN (configurable), never a silent ALLOW.
+ Retro-verification: opt-in, server-synced scans only. Schedule rescans at about T+1 h, T+24 h and T+7 d with jitter and per-user caps. If a verdict worsens, create an in-app and push alert and a signed verdict-history entry (written to the audit chain). Show a Verdict History timeline on the result page.
+ Limits to document: an attacker can still cloak against scanner IPs [22][23]; the gate reduces but does not remove time-of-use risk; rescans cost bandwidth and must respect robots/rate limits and the privacy setting.
+ Evaluation fixture: a harmless local server that serves a benign page until time T, then a fake "ExampleBank" login page. Measure detection of the flip with and without the gate, and the time-to-detection by retro-alert.
+
+======================================================================
+6. DETECTION AND SCORING
+======================================================================
+Detector contract: id, family, status (REAL/DEGRADED/DISABLED), score 0-1, confidence 0-1, severity, evidence, plain-language explanation, reference IDs, where (ONDEVICE/SERVER). Detector list (unchanged):
+ A QR-native/payload (ONDEVICE): Q1 payload type + dangerous scheme; Q2 nested/multiple symbols [16]; Q3 overlay/sticker indicators [13][15]; Q4 symbol forensics (experimental); Q5 obfuscation (percent-encoding depth, base64, zero-width, URL in non-URL field); Q6 Wi-Fi (open/WEP, hidden, brand-impersonating SSID); Q7 payment URI (payee mismatch, prefilled amount); Q8 SMS/tel (premium numbers, lure text).
+ B Lexical (ONDEVICE) [1][2][34]: L1 length; L2 subdomain depth; L3 '@' trick [3]; L4 IP host incl. hex/octal/decimal; L5 port; L6 hyphen/digit ratio; L7 keywords; L8 TLD risk; L9 entropy [40]; L10 brand in subdomain/path [3][4]; L11 homograph/confusables (IDNA + UTS #39) [12]; L12 typosquat (Damerau-Levenshtein, keyboard, bit-squat, combo-squat) [11]; L13 shortener/open-redirect/double-encoding; L14 path mimicry; L15 repeated slashes/dots; L16 non-ASCII/RTL-override.
+ C Domain [18]: D1 age (RDAP), D2 registrar/privacy, D3 short registration, D6 CT first-seen [21], D7 sibling cluster (SERVER); D4 free-hosting/tunnelling platforms [24], D5 Tranco absence [31] (compact Bloom filter), D8 first-seen (ONDEVICE).
+ D DNS (SERVER) [19][20]: N1 TTL/fast-flux, N2 IP/ASN count, N3 ASN reputation, N4 MX/SPF/DMARC (weak legitimacy signal; when data is missing it must be DISABLED, not a risk), N5 reverse DNS, N6 geography, N7 co-hosting.
+ E TLS (SERVER) [21]: T1 issuer/age profile (free DV alone is not malicious), T2 SAN/CN mismatch, T3 self-signed/expired/chain errors, T4 HTTPS/HSTS, T5 brand in cert vs domain, T6 CT presence.
+ F Redirect/cloaking (SERVER) [22][23]: R1 chain length (cap 5), R2 cross-domain hops, R3 chained shorteners, R4 JS/meta redirects, R5 cloaking (mobile vs desktop vs no-referrer: DOM Jaccard + real screenshot pHash), R6 bot-gate/CAPTCHA, R7 delayed redirect.
+ G Content (SERVER) [4][5][6][35][37]: C1 credential fields, C2 cross-origin/empty/mailto/IP form action, C3 hidden iframes, C4 right-click/unload traps, C5 obfuscated JS, C6 external-resource ratio, C7 favicon/logo from brand domain, C8 null anchors, C9 title/identity keywords vs domain, C10 urgency lexicon, C11 sensitive-data requests, C12 brand identification vs domain, C13 clipboard hijack, C14 forced downloads (.apk drive-by is CRITICAL on Android), C15 permission prompts, C16 exfiltration endpoints (Telegram/Discord webhooks, form relays).
+ H Visual (SERVER) [8][9][10][36]: V1 logo match, V2 real perceptual hash of real screenshots vs brand gallery, V3 credential-intent rule, V4 layout similarity.
+ I Threat intel [7][24]: I1 Safe Browsing (hash-prefix), I2 PhishTank/OpenPhish, I3 URLhaus, I4 VirusTotal (SERVER; keys optional; without a key the detector is DISABLED, never a fake hit), I5 local allow/blocklist and signed delta packs (ONDEVICE). Feed lag is documented [7][24]: absence from a feed never proves safety, and the UI says so.
+ J Context: X1 user-reported physical context, X2 verdict history, X3 org lists, X4 campaign correlation, X5 device posture; plus N12 authenticity (section 5A) and N13 drift (section 5B) as inputs.
+Scoring (real, reproducible):
+ 1. Within a family: weighted noisy-OR [39], P = 1 - prod(1 - w_i * p_i * c_i), over non-DISABLED detectors only.
+ 2. Across families: a model TRAINED by a script in the repo (logistic regression baseline; gradient boosting optional) on public datasets [32][33] and PhishTank/OpenPhish + Tranco [31] data, using only the features those datasets can supply. Families that cannot be trained from public URL data (sandbox, visual, TLS content) keep documented expert-prior weights, labelled "expert prior" in the API and docs. Never describe hand-typed weights as "learned".
+ 3. Calibration: sklearn isotonic regression fitted on a held-out calibration split; report ECE and Brier. If no trained model artifact is present, the API returns calibration: "none" and the UI shows "rule-based (uncalibrated)".
+ 4. Attribution: real SHAP [30] on the server (exact for the linear model; TreeExplainer if boosting). On-device linear contributions are exact for the linear model. Do not call the weight-times-score formula "SHAP".
+ 5. Model artifact: models/model.json (coefficients, calibration map, feature list, version, training-data hash, date); the Kotlin and TypeScript engines load it, with parity tests against the Python engine on shared fixtures.
+Verdict rules (configurable, versioned): SAFE (<30, no hard rule, analysis complete) -> ALLOW; RISKY (30-69, or INCOMPLETE_ANALYSIS, or a single-family strong signal) -> WARN (strict mode -> BLOCK); HIGHLY_MALICIOUS (>=70 with >=2 independent families agreeing, or a hard rule: confirmed feed hit; sandbox-proven credential harvesting posting to a mismatched domain with brand impersonation; dangerous scheme or drive-by .apk; blocklist hit) -> BLOCK. Allowlist -> SAFE unless a dangerous-scheme rule fires. Persist model, rule and policy versions with every scan.
+
+======================================================================
+7. SANDBOX AND NETWORK INSPECTION (all real)
+======================================================================
+ - Real Playwright Chromium sandbox container: non-root, read-only FS, no host mounts, seccomp, resource/time limits (~20 s), egress through a filtering proxy that re-applies the SSRF rules, downloads blocked (record URL/size/hash only), permissions denied, NO form submission or credential entry, fresh profile per scan. Mobile (Pixel-class) profile primary, desktop for comparison, no-referrer variant.
+ - Real artifacts: mobile and desktop screenshots, sanitized DOM, form inventory, redirect chain with timings, resource domains, TLS certificate from a real handshake probe (certificate errors are recorded as evidence T3, never silently ignored), headers, RDAP/WHOIS raw, DNS records (A/AAAA/MX/TXT/TTL). Real perceptual hashes (imagehash) of the real screenshots. SHA-256 every artifact; store in GridFS.
+ - SSRF guard (own module, fully tested): resolve once, validate EVERY A/AAAA address, then connect to the validated IP (pinned) while sending the original Host/SNI, so a second DNS lookup cannot rebind. Block loopback, private, link-local, metadata (169.254.0.0/16), CGNAT, multicast, reserved, documentation ranges, and IPv6 equivalents INCLUDING IPv4-mapped (::ffff:a.b.c.d), IPv4-compatible, NAT64 (64:ff9b::/96), 6to4 (2002::/16) and Teredo, and decimal/octal/hex IPv4 forms. Validate EVERY redirect hop for EVERY client profile (mobile, desktop, no-referrer, re-checks). Enforce http/https only, size caps, timeouts, redirect cap 5.
+ - Sandbox failure -> RISKY + INCOMPLETE_ANALYSIS. Feature flag "static-only mode" marks all sandbox detectors DISABLED (not 0).
+
+======================================================================
+8. DATA, AUDIT AND SIGNING
+======================================================================
+ - MongoDB collections with JSON-Schema validators: users, api_keys (hashed), refresh_tokens, devices, scans, findings, evidence (-> GridFS), reports, policies (versioned), allowlist, blocklist, overrides, campaigns, brands, issuers, issuer_keys, verdict_history, watch_jobs, threat_feed_cache (TTL), audit_logs, audit_checkpoints, webhook_deliveries. Indexes, TTLs, seed/index scripts, backup/restore guide. The app DB user has no update/delete on audit_logs.
+ - Audit chain: HMAC-SHA256 hash chain with the key from the environment/KMS (never in source). Add SIGNED CHECKPOINTS: every N entries or T minutes, sign (seq, head_hash, timestamp) with the Ed25519 signing key and store/export it, so deletion of the tail or a full rollback is detectable by comparison with the last checkpoint. /audit/verify reports the first broken link or a checkpoint mismatch. Do not describe the HMAC chain as "forward-secure" unless key evolution is implemented.
+ - Signing keys: Ed25519 keys persisted (env/KMS/file with permissions), with kid, rotation, and the public key published at /.well-known/qrshield-signing-key.json. Reports carry kid + signature. Verification for authenticity uses ONLY pinned or published keys; a key supplied by the requester is accepted only in an explicit "integrity-only" mode that the response labels as not proving authenticity. Restarting the server must not invalidate earlier signatures.
+ - Reports (PDF/HTML/JSON/STIX 2.1): executive summary, metadata with defanged payload, attack-chain timeline (MITRE T1566/T1204), evidence with proof (annotated real screenshot, DOM excerpts escaped, redirect graph, TLS/RDAP, feed hits, cloaking comparison, authenticity result, drift diff), family radar and attribution, policy decision, IOCs (defanged), methodology and limitations, references, integrity block.
+
+======================================================================
+9. QR INPUT (all real)
+======================================================================
+ - Web: camera via getUserMedia + BarcodeDetector with a jsQR fallback; image upload and drag-and-drop decode in the browser; multiple codes in one frame trigger the Q2 warning. Backend upload: magic-byte validation, size/dimension caps, re-encode, pyzbar/OpenCV multi-symbol decode, ignore filenames; undecodable image returns 422. Android: CameraX + ML Kit (bundled) with ZXing fallback, Photo Picker, share-sheet receiver. Never auto-open scanned content; Wi-Fi payloads never auto-join.
+
+======================================================================
+10. POLICY, AUTH AND API
+======================================================================
+ - Real authentication: argon2id, no accounts created on the fly, roles stored in the DB and read ONLY from the verified token or DB (never from the request body or query), registration can only create role "user" (admin bootstrap via CLI/env), JWT access 15 min + rotating refresh tokens with reuse detection, optional TOTP, API keys hashed and scoped, guest scanning with strict rate limits. Every non-public route depends on an auth/role guard with object-level checks.
+ - Policy engine (RBAC + ABAC), versioned, dry-run /policies/simulate with before/after diff; users cannot override BLOCK; analyst overrides need justification + re-authentication, are time-limited and logged. The domain-age policy must actually receive the RDAP age.
+ - REST (/api/v1, OpenAPI): auth, scans (text/image), scans CRUD + override + evidence, reports + verify, allowlist/blocklist/policies/brands, issuers + qr-auth (section 5A), watch jobs + verdict history (section 5B), stats, campaigns, audit + verify + checkpoints, export, SSE stream for the live dashboard, health/readiness/metrics, signed blocklist delta packs, HMAC-signed webhooks with timestamps. Generate typed clients from the OpenAPI spec for web and Android.
+
+======================================================================
+11. SECURITY ACCEPTANCE TESTS (each must exist and pass in CI)
+======================================================================
+ 1 Every non-public route returns 401 without a valid token; role checks return 403.
+ 2 Privilege escalation fails: registering with role=admin creates a "user"; an override request cannot set its own role; delete requires a real admin token.
+ 3 SSRF: reject 127.0.0.1, localhost, 169.254.169.254, [::1], [::ffff:127.0.0.1], [::ffff:169.254.169.254], [::], decimal/octal/hex IPs, DNS names resolving to private IPs (mock resolver), a resolver returning a public IP first and a private IP second (rebinding), and redirects to internal addresses on every profile including desktop.
+ 4 Production mode refuses to start without environment secrets; no secret appears in source.
+ 5 Report signatures: a forged signature with an attacker key fails authenticity checks; signatures survive a restart.
+ 6 Audit: edit, insert, reorder, delete-middle and delete-tail are all detected (tail via checkpoint).
+ 7 Fail closed: a detector that raises yields RISKY + INCOMPLETE_ANALYSIS; DISABLED detectors do not add risk or fake confidence.
+ 8 No payload-substring special-casing: a benign URL containing "download" or "examplebank" in its path is not malicious for that reason; the genuine brand domain from the brand gallery is not flagged as impersonation.
+ 9 Regression fixtures (shared/test-fixtures) with expected tiers: open Wi-Fi QR is at least RISKY; typosquat paypa1/rn-for-m domains are at least RISKY; punycode homograph with credential form (against the fixture server) is HIGHLY_MALICIOUS; benign Tranco URL is SAFE; javascript: is HIGHLY_MALICIOUS.
+ 10 QR decode: generated QR images (with blur, rotation, perspective, glare, low-res) decode to the exact payload at the reported success rate; garbage returns 422; multi-QR images raise Q2.
+ 11 N12: valid signature -> A1/A2; tampered URL, altered expiry, wrong kid, key from another domain, expired, revoked, and unsigned inputs each produce the correct result; forged signatures are never accepted; unsigned is never scored as risky by itself.
+ 12 N13: the flip fixture is detected by the open-time gate; a timeout produces WARN, not ALLOW.
+ 13 NoSQL injection ($-operator keys) rejected; oversized upload rejected; expired and tampered tokens rejected; strict CORS (no wildcard with credentials); security headers present.
+
+======================================================================
+12. EVALUATION (reproducible; docs are generated from results)
+======================================================================
+ - eval/ scripts download or point to datasets (PhishTank/OpenPhish/URLhaus within their terms, Tranco [31], UCI [32], ISCX-URL2016 [33]), build features, split by time where timestamps exist, train, calibrate, and write results/*.json and figures. `make eval` runs everything; `make eval-report` generates docs/EVALUATION.md from results/*.json only.
+ - Baselines: blocklist-only, lexical-only [2][34], lexical+domain, on-device-only, full system, per-family ablation. Metrics: precision, recall, F1, ROC-AUC, PR-AUC, FPR at fixed TPR, ECE/Brier, 3-tier confusion matrix, latency p50/p95 (measured), QR decode success under augmentation (ML Kit vs ZXing vs pyzbar/OpenCV). McNemar or bootstrap confidence intervals. State the dataset sizes actually used.
+ - Sandbox-dependent families are evaluated on a small curated set (fixture server plus a documented sample) and reported with n; do not extrapolate.
+ - N12 report: forgery/tamper suite results, false-accept count, verification latency with cold and warm key cache.
+ - N13 report: flip-fixture detection with and without the gate, retro-alert time-to-detection.
+ - Error analysis: false positives on benign sites, false negatives (hacked legitimate sites), limitations. Include a usability-study protocol (SUS + warning comprehension, informed by [25][26]) even if not run, and label it "not run".
+
+======================================================================
+13. UI/UX: FROZEN (do not redesign)
+======================================================================
+Keep the existing Shield & Lattice 3D concept, Obsidian/Daylight themes and tokens, Reticle cursor, preloader, landing page, scanner, result stage, dashboard, policy and other pages, fonts and motion exactly as they are. Allowed changes only:
+ a) Wire every screen to real data; remove hardcoded numbers, fake audit hashes and fake campaign names; show empty states or a "DEMO DATA" badge in demo mode.
+ b) Tie the preloader percentage to real loading progress.
+ c) Real camera and image decoding in the scanner (section 9).
+ d) Show detector status (REAL/DEGRADED/DISABLED), "Preliminary" vs "Server-confirmed", and "rule-based (uncalibrated)" vs "calibrated" where relevant.
+ e) Add only the minimum new UI for N12/N13: an authenticity badge and panel on the result page ("Signed by ..."); an Issuer Console page; a "Re-checking before opening..." state with a before/after drift view; a Verdict History timeline; a retro-alert item in the alerts feed. Reuse existing components, tokens, motion and the reticle cursor; add Hindi/English strings for all new text.
+ f) Keep accessibility and reduced-motion behavior; every new element has an accessible text alternative.
+Android: keep the existing design; wire CameraX + ML Kit for real, add the Gradle version catalog and wrapper so the project syncs and builds, add unit tests for :detection-core, and implement the N12 verification and N13 open-time re-check against the backend.
+
+======================================================================
+14. TESTING, CI, DELIVERABLES
+======================================================================
+ - CI: ruff, mypy, bandit, pip-audit, pytest (>=80% coverage on detectors, scoring, SSRF, audit, auth, N12, N13); ESLint, tsc, Vitest (parity tests against Python on shared fixtures), Playwright end-to-end (scan -> verdict in 3 tiers, N12 flow, N13 flow, theme and reduced-motion), axe; ktlint, detekt, Android Lint, JUnit tests; the claims lint from R4; secret scanning.
+ - docker-compose: api, worker, sandbox, fixture-server (demo only), mongo, redis, web. `make test`, `make demo`, `make eval`.
+ - Deliverables: updated source, docs/IMPLEMENTATION_STATUS.md (accurate), LITERATURE_REVIEW.md, EVALUATION.md (generated), THREAT_MODEL.md (including N12/N13), DESIGN.md (unchanged except additions), README (one-command run, architecture diagram, curl examples, contributions N1-N13, limitations, ethics), OpenAPI spec, Postman collection, a signed sample report per verdict tier produced from the REAL pipeline against the fixture server, the QR-Auth specification as docs/QR_AUTH_SPEC.md.
+
+DEFINITION OF DONE (all demonstrable)
+ - Scan a printed or on-screen QR with a phone camera and receive a real verdict; upload a PNG and get the exact decoded payload.
+ - `make demo` scans the local fixture phishing page through the real sandbox and returns HIGHLY_MALICIOUS with a real screenshot, real DOM excerpt and a signed report that verifies against the published key.
+ - Register a fixture issuer, generate a signed QR, scan it (verified); alter one character (invalid); scan an unsigned QR (neutral).
+ - The flip fixture is caught by the open-time gate.
+ - `make test` is green; `make eval` regenerates every number in EVALUATION.md.
+ - docs/IMPLEMENTATION_STATUS.md has no row marked REAL that is not.
+
+CONSTRAINTS
+Strictly defensive. No phishing kits, no malicious QR generation (the signed-QR console signs only benign URLs on domains the user has proven they control), no credential submission, no live rendering of malicious content. Only harmless test payloads and the fictional brand "ExampleBank". Never auto-open scanned links. Be honest about limitations and never overstate accuracy or novelty.
+
+BUILD ORDER (stop after each stage and show how to verify it)
+ 1 Audit + docs/IMPLEMENTATION_STATUS.md; remove simulation shortcuts; capability-status model.
+ 2 Security fixes and tests (sections 10-11): real auth, roles, secrets, signing keys, audit checkpoints, SSRF guard rewrite.
+ 3 Real MongoDB persistence; real QR decoding (web, backend upload, Android).
+ 4 Real sandbox + RDAP/DNS/TLS probes + real screenshots and pHash; fixture server.
+ 5 Model training, calibration, SHAP, model.json; parity across Python/TypeScript/Kotlin.
+ 6 N12: spec, verification engine, issuer console, API, tests.
+ 7 N13: open-time gate, retro-verification, verdict history, tests.
+ 8 Reports with real evidence and authenticity/drift sections.
+ 9 Wire the frozen UI to real data; add the minimal new UI; Android build fixes.
+ 10 Evaluation scripts, generated docs, claims lint, CI, final audit and threat model.

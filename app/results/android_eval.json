@@ -1,0 +1,11 @@
+{
+  "total_cases": 10,
+  "clean_qr_decoded": 10,
+  "scaled_160px_decoded": 10,
+  "noisy_1_5pct_decoded": 2,
+  "expected_verdict_matches": 9,
+  "benign_false_positives": 0,
+  "latency_ms_p50": 2,
+  "latency_ms_p95": 24,
+  "calibration_mode": "none"
+}

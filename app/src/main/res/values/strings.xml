@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">QRShield</string>
+    <string name="shortcut_scan_short">Scan QR</string>
+    <string name="shortcut_scan_long">Scan QR Safely</string>
+    <string name="shortcut_paste_short">Inspect URL</string>
+    <string name="shortcut_paste_long">Inspect Pasted Payload</string>
+    <string name="tile_scan_label">QRShield Scan</string>
+    <string name="nav_scan">Scan</string>
+    <string name="nav_ops">Threat Ops</string>
+    <string name="nav_history">History</string>
+    <string name="nav_guard">Guard</string>
+    <string name="tagline">SCAN. DON\'T TRUST.</string>
+    <string name="subtitle">Stop QR phishing before the tap</string>
+    <string name="verdict_safe">SAFE</string>
+    <string name="verdict_risky">RISKY</string>
+    <string name="verdict_malicious">BLOCKED</string>
+    <string name="preliminary_badge">Preliminary · On-Device</string>
+    <string name="live_checked_badge">Live Re-Checked (N13)</string>
+    <string name="incomplete_badge">Incomplete Analysis · Fail-Closed</string>
+    <string name="uncalibrated_badge">Rule-Based (Uncalibrated)</string>
+    <string name="demo_data_badge">DEMO DATA</string>
+    <string name="feed_lag_note">Absence from threat feeds never guarantees safety [7][24].</string>
+    <string name="rechecking_open_gate">Re-checking destination before opening (N13)…</string>
+</resources>

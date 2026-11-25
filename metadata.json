@@ -1,0 +1,6 @@
+{
+  "name": "QRShield",
+  "description": "Defensive QR-phishing (quishing) scanner and threat analysis platform with on-device 10-family risk scoring, policy enforcement, and signed proof reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

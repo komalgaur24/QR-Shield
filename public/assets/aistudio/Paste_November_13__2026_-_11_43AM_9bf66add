@@ -1,0 +1,307 @@
+ROLE
+You are a senior full-stack engineer, Android engineer, creative WebGL developer, UI/UX designer, application-security architect and security researcher. Build "QRShield": a complete, runnable, DEFENSIVE QR-phishing (quishing) detection and protection platform consisting of (1) a secured REST backend with MongoDB, (2) a premium 3D web app, and (3) a native Android app. Deliver working, compiling code, tests, a literature review, an evaluation and documentation. No pseudocode, no mockups, no placeholder TODOs, no lorem ipsum.
+
+GOAL
+The user scans a QR code (live camera, image upload, gallery, share-sheet, or API). BEFORE anything opens, QRShield decodes it, runs 60+ detection parameters across 10 evidence families (fast checks on-device, deep checks in a backend sandbox), produces a calibrated risk score, a 3-tier verdict (SAFE / RISKY / HIGHLY_MALICIOUS) with a confidence value, enforces a permission-based policy (ALLOW / WARN / BLOCK), shows the actual phishing content with proof, writes tamper-evident logs, and generates signed investigation reports (PDF/HTML/JSON/STIX). Everything is also exposed through secured REST APIs.
+
+======================================================================
+0. PLATFORM SCOPE
+======================================================================
+ A) BACKEND: Python 3.12, FastAPI, MongoDB 7 (+GridFS), Redis, sandbox container. The single system of record.
+ B) WEB APP: React + TypeScript + Three.js (React Three Fiber), 3D shield concept, custom cursor, dark/light themes, creative dashboard.
+ C) ANDROID APP: Kotlin + Jetpack Compose, offline-first on-device engine, syncs with the backend. The Android app NEVER connects to MongoDB directly (credentials would be exposed); Room (encrypted) is only an offline cache.
+ All three share one API contract (OpenAPI), one verdict model, one design language (Shield & Lattice) and one set of design tokens.
+
+======================================================================
+1. RESEARCH FOUNDATION (MANDATORY, DO THIS FIRST)
+======================================================================
+Create docs/LITERATURE_REVIEW.md with:
+ a) Background: phishing, quishing, QR attack taxonomy, mobile-specific risks (small screens hide URLs, no hover preview, in-app browsers).
+ b) Feature-to-evidence table: every detection parameter -> supporting paper/standard -> why it indicates phishing.
+ c) Comparison table of existing approaches (blocklists, lexical ML, content-based, visual similarity, reputation systems, vendor QR scanner apps): strengths and weaknesses.
+ d) GAP ANALYSIS and "What QRShield adds" (section 2).
+ e) Numbered IEEE-format reference list with DOI/arXiv/URL.
+CITATION RULES: cite only works you are confident exist. If unsure of any detail, mark it [VERIFY]. Never fabricate DOIs, pages or results. Annotate each detector in code with its reference ID (e.g. "# Ref: [5]" / KDoc "@see Ref [5]"). Every statistic shown in any UI must link to a reference or be removed.
+
+SEED REFERENCES (extend; verify metadata):
+[1] D. Sahoo, C. Liu, S. Hoi, "Malicious URL Detection using Machine Learning: A Survey," arXiv:1701.07179, 2017.
+[2] J. Ma, L. Saul, S. Savage, G. Voelker, "Beyond Blacklists: Learning to Detect Malicious Web Sites from Suspicious URLs," ACM KDD, 2009.
+[3] S. Garera, N. Provos, M. Chew, A. Rubin, "A Framework for Detection and Measurement of Phishing Attacks," ACM WORM, 2007.
+[4] Y. Zhang, J. Hong, L. Cranor, "CANTINA: A Content-Based Approach to Detecting Phishing Web Sites," WWW, 2007.
+[5] G. Xiang, J. Hong, C. Rose, L. Cranor, "CANTINA+: A Feature-Rich Machine Learning Framework for Detecting Phishing Web Sites," ACM TISSEC, 2011.
+[6] C. Whittaker, B. Ryner, M. Nazif, "Large-Scale Automatic Classification of Phishing Pages," NDSS, 2010.
+[7] S. Sheng et al., "An Empirical Analysis of Phishing Blacklists," CEAS, 2009.
+[8] S. Abdelnabi, K. Krombholz, M. Fritz, "VisualPhishNet: Zero-Day Phishing Website Detection by Visual Similarity," ACM CCS, 2020.
+[9] R. Lin et al., "Phishpedia: A Hybrid Deep Learning Based Approach to Visually Identify Phishing Webpages," USENIX Security, 2021.
+[10] Y. Liu et al., "Inferring Phishing Intention via Webpage Appearance and Dialogue in Screenshot (PhishIntention)," USENIX Security, 2022.
+[11] K. Tian et al., "Needle in a Haystack: Tracking Down Elite Phishing Domains in the Wild," ACM IMC, 2018.
+[12] T. Holgers, D. Watson, S. Gribble, "Cutting through the Confusion: A Measurement Study of Homograph Attacks," USENIX ATC, 2006.
+[13] A. Kharraz, E. Kirda, W. Robertson, D. Balzarotti, A. Francillon, "Optical Delusions: A Study of Malicious QR Codes in the Wild," IEEE/IFIP DSN, 2014.
+[14] K. Krombholz et al., "QR Code Security: A Survey of Attacks and Challenges for Usable Security," HCI International, 2014.
+[15] T. Vidas et al., "QRishing: The Susceptibility of Smartphone Users to QR Code Phishing Attacks," Financial Cryptography Workshops, 2013.
+[16] A. Dabrowski et al., "QR Inception: Barcode-in-Barcode Attacks," ACM SPSM, 2014.
+[17] H. Yao, D. Shin, "Towards Preventing QR Code Based Attacks on Android Phone Using Security Warnings," ACM ASIACCS, 2013.
+[18] S. Hao et al., "PREDATOR: Proactive Recognition and Elimination of Domain Abuse at Time-Of-Registration," ACM CCS, 2016.
+[19] L. Bilge et al., "EXPOSURE: Finding Malicious Domains Using Passive DNS Analysis," NDSS, 2011.
+[20] M. Antonakakis et al., "Building a Dynamic Reputation System for DNS," USENIX Security, 2010.
+[21] J. Drury, M. Meyer, "Certified Phishing: Taking a Look at Public Key Certificates of Phishing Websites," SOUPS, 2019.
+[22] L. Invernizzi et al., "Cloak of Visibility: Detecting When Machines Browse a Different Web," IEEE S&P, 2016.
+[23] A. Oest et al., "PhishFarm: A Scalable Framework for Measuring the Effectiveness of Evasion Techniques Against Browser Phishing Blacklists," IEEE S&P, 2019.
+[24] A. Oest et al., "Sunrise to Sunset: Analyzing the End-to-end Life Cycle and Effectiveness of Phishing Attacks at Scale," USENIX Security, 2020.
+[25] R. Dhamija, J. D. Tygar, M. Hearst, "Why Phishing Works," ACM CHI, 2006.
+[26] D. Akhawe, A. Felt, "Alice in Warningland: A Large-Scale Field Study of Browser Security Warning Effectiveness," USENIX Security, 2013.
+[27] B. Schneier, J. Kelsey, "Secure Audit Logs to Support Computer Forensics," ACM TISSEC, 1999.
+[28] S. Crosby, D. Wallach, "Efficient Data Structures for Tamper-Evident Logging," USENIX Security, 2009.
+[29] M. Ribeiro, S. Singh, C. Guestrin, "'Why Should I Trust You?': Explaining the Predictions of Any Classifier," ACM KDD, 2016.
+[30] S. Lundberg, S.-I. Lee, "A Unified Approach to Interpreting Model Predictions," NeurIPS, 2017.
+[31] V. Le Pochat et al., "Tranco: A Research-Oriented Top Sites Ranking Hardened Against Manipulation," NDSS, 2019.
+[32] R. Mohammad, F. Thabtah, L. McCluskey, "Intelligent Rule-Based Phishing Websites Classification," IET Information Security, 2014 (UCI Phishing dataset).
+[33] M. Mamun et al., "Detecting Malicious URLs Using Lexical Analysis," NSS, 2016 (ISCX-URL2016).
+[34] O. Sahingoz et al., "Machine Learning Based Phishing Detection from URLs," Expert Systems with Applications, 2019.
+[35] S. Marchal et al., "Off-the-Hook: An Efficient and Usable Client-Side Phishing Prevention Application," IEEE Trans. Computers, 2017.
+[36] A. Fu, L. Wenyin, X. Deng, "Detecting Phishing Web Pages with Visual Similarity Assessment Based on Earth Mover's Distance," IEEE TDSC, 2006.
+[37] C. Tan et al., "PhishWHO: Phishing Webpage Detection via Identity Keywords Extraction and Target Domain Name Finder," Decision Support Systems, 2016.
+[38] M. Zieni, L. Massari, M. Calabrese, "Phishing or Not Phishing? A Survey on the Detection of Phishing Websites," IEEE Access, 2020.
+[39] J. Pearl, "Probabilistic Reasoning in Intelligent Systems," Morgan Kaufmann, 1988 (noisy-OR).
+[40] S. Schiavoni et al., "Phoenix: DGA-Based Botnet Tracking and Intelligence," DIMVA, 2014.
+STANDARDS: ISO/IEC 18004 (QR), RFC 3986, RFC 3492, RFC 5891, Unicode UTS #39 (confusables), RFC 6797 (HSTS), RFC 7519 (JWT), RFC 6238 (TOTP), NIST SP 800-63B, NIST SP 800-92, OWASP ASVS 4.0, OWASP MASVS v2 / MASTG, OWASP API Security Top 10 (2023), OWASP SSRF Prevention Cheat Sheet, WCAG 2.2, MITRE ATT&CK T1566 and T1204 (plus the Mobile matrix where applicable).
+
+======================================================================
+2. NOVELTY: WHAT QRSHIELD ADDS OVER EXISTING WORK
+======================================================================
+Implement, document (README "Contributions"), and evaluate (section 15) each:
+ N1. QR-NATIVE ANALYSIS: most tools analyze only the decoded URL. QRShield also analyzes the QR image: multiple/nested codes [16], overlay/sticker indicators [13][15], payload-type risk [13][14], symbol-consistency forensics (experimental).
+ N2. PROOF-CARRYING VERDICTS: every finding links to a stored, hashed artifact (screenshot, DOM excerpt, TLS cert, WHOIS/RDAP raw, redirect chain). Evidence bundles are Ed25519-signed and verifiable offline (web and Android).
+ N3. CLOAKING-AWARE ANALYSIS [22][23]: sandbox fetches with mobile and desktop profiles, with/without referrer, comparing DOM and screenshot similarity. Mobile profile is primary because QR victims are on phones.
+ N4. CALIBRATED, EXPLAINABLE, FAMILY-AWARE SCORING: noisy-OR fusion [39], isotonic calibration, confidence, abstention (incomplete analysis -> RISKY, fail closed), SHAP attribution [30]. HIGHLY_MALICIOUS needs >= 2 independent families to agree or one confirmed proof.
+ N5. POLICY-AS-CODE (RBAC + ABAC), versioned, dry-run simulation; warning UX follows [25][26][17] (specific, hard to ignore, shows the real destination).
+ N6. TAMPER-EVIDENT AUDIT LOG: HMAC hash chain [27][28] with a verification API and UI badge.
+ N7. PRIVACY-PRESERVING LOOKUPS: hash-prefix (k-anonymity style) queries; on-device Bloom-filter blocklist; local-only mode.
+ N8. CAMPAIGN CORRELATION: cluster scans by shared IP, ASN, cert fingerprint, favicon/screenshot perceptual hash, form-action domain.
+ N9. OPEN EVALUATION: reproducible benchmark including physical-capture robustness (blur, rotation, perspective, glare) and a temporal split.
+ N10. OFFLINE-FIRST MOBILE DESIGN: useful on-device verdict with no network, refined by the server, clearly labelled "Preliminary (on-device)" vs "Server-confirmed".
+ N11. SHIELD & LATTICE EXPERIENCE: a verdict-driven 3D interface (section 13) that turns abstract risk into an understandable, accessible visual language, evaluated with a usability protocol.
+
+======================================================================
+3. ARCHITECTURE & STACK
+======================================================================
+BACKEND: Python 3.12, FastAPI, Pydantic v2, Motor + Beanie, Redis (rate limit/cache/queue, in-memory fallback), arq/Celery workers, httpx, tldextract, dnspython, RDAP/WHOIS client, cryptography (Ed25519, X.509), argon2-cffi, pyjwt, pyotp, OpenCV + pyzbar + Pillow + imagehash, scikit-learn/XGBoost, shap, WeasyPrint, jinja2, stix2. MongoDB 7 replica set (transactions) + GridFS, Atlas-compatible. Sandbox container: Playwright + Chromium. docker-compose: api, worker, sandbox, mongo, redis, web. Makefile, .env.example, GitHub Actions.
+WEB: React 18 + TypeScript + Vite, React Router, Zustand, TanStack Query, Tailwind + shadcn/ui + Radix, three.js via @react-three/fiber + drei + postprocessing, GSAP + ScrollTrigger, Lenis, Framer Motion, Lottie/Rive, ECharts or visx, react-force-graph-3d, three-globe, react-grid-layout, MSW mock mode, Storybook, Vitest, Playwright, axe-core, Lighthouse CI. Fonts: Space Grotesk or Sora (display), Inter (UI), JetBrains Mono (URLs/hashes). Scanner: BarcodeDetector API with jsQR/html5-qrcode fallback.
+ANDROID: Kotlin 2.x, Jetpack Compose + Material 3, minSdk 26, targetSdk 35, MVVM + Clean Architecture, Hilt, Coroutines/Flow, Navigation Compose, WorkManager, Retrofit/OkHttp/kotlinx.serialization, Coil, Room + SQLCipher, Tink (Ed25519, AEAD), Android Keystore (StrongBox if available), BiometricPrompt, CameraX + ML Kit Barcode (bundled model) with ZXing fallback, Photo Picker, share-sheet receiver, Quick Settings tile, SceneView/Filament or AGSL RuntimeShader for 3D, Rive/Lottie, Vico charts, Timber, ktlint/detekt/Lint. Multi-module: :app, :detection-core (pure Kotlin), :data, :domain, :feature-scanner, :feature-result, :feature-dashboard, :feature-admin, :design-system, :testing-fixtures.
+Provide Mermaid architecture and data-flow diagrams in the README.
+
+======================================================================
+4. QR INPUT & PARSING
+======================================================================
+Camera (tap-to-focus, torch, zoom, auto-lock, multi-code warning), upload/gallery/drag-and-drop, share-sheet, screenshot scan, clipboard text (explicit action only), raw string via API. Classify: URL, WIFI:, vCard/MeCard, SMS/SMSTO, tel:, mailto:, geo:, payment URIs (UPI, EMV-style, crypto), Android intent://, custom deep links, plain text. Dangerous schemes (javascript:, data:, file:, vbscript:, blob:, intent:// to unknown packages) auto-flagged. Normalize per RFC 3986/IDNA (lowercase host, safe percent-decoding, punycode resolution, fragment stripping); keep the original for the report; redact sensitive query params in stored copies. NEVER auto-open scanned content. Wi-Fi payloads: warn first, never auto-join. Server-side image upload: magic-byte validation, size/dimension caps, re-encode, ignore filenames.
+
+======================================================================
+5. DETECTION PARAMETERS (70). Every one returns: id, family, score 0-1, confidence 0-1, severity, evidence, plain-language explanation, reference IDs, where = ONDEVICE | SERVER
+======================================================================
+FAMILY A: QR-NATIVE / PAYLOAD
+ Q1 payload type + dangerous scheme risk [13][14] (ONDEVICE); Q2 nested/multiple QR symbols [16] (ONDEVICE); Q3 overlay indicators: user-reported sticker, border discontinuity, multiple codes in frame [13][15] (ONDEVICE); Q4 symbol forensics: version/ECC/mask/mode vs payload length (experimental; ISO/IEC 18004) (ONDEVICE); Q5 payload obfuscation: percent-encoding depth, base64 blobs, control/zero-width chars, URL inside non-URL field (ONDEVICE); Q6 Wi-Fi: open/WEP, hidden SSID, brand-impersonating SSID (ONDEVICE); Q7 payment URIs: payee/VPA mismatch, prefilled amount, newly seen payee (ONDEVICE); Q8 SMS/tel: premium/short-code numbers, lure keywords (ONDEVICE)
+FAMILY B: LEXICAL / URL STRUCTURE [1][2][34] (ONDEVICE)
+ L1 URL length; L2 subdomain depth; L3 '@' userinfo trick [3]; L4 IP host incl. hex/octal/decimal [3]; L5 non-standard port; L6 hyphen/digit ratio; L7 suspicious keywords (login, verify, secure, wallet, invoice, refund, password, update); L8 TLD risk (data-driven, updatable table); L9 host/path Shannon entropy (DGA-like) [40]; L10 brand in subdomain/path but not registrable domain [3][4]; L11 homograph/mixed-script/confusables (IDNA + UTS #39) [12]; L12 typosquat variants: Damerau-Levenshtein, keyboard-adjacent, bit-squat, combo-squat [11]; L13 shortener / open-redirect parameter / double-encoded redirect; L14 path mimicry; L15 repeated "//" / excess dots; L16 non-ASCII / RTL-override characters
+FAMILY C: DOMAIN / REGISTRATION [18]
+ D1 domain age via RDAP/WHOIS (<30 days high risk) (SERVER); D2 registrar/privacy proxy (SERVER); D3 short registration period (SERVER); D4 free-hosting, dynamic-DNS, tunnelling or abused platforms [24] (ONDEVICE list); D5 absence from Tranco top-N [31] (ONDEVICE Bloom filter); D6 first-seen in CT logs [21] (SERVER); D7 sibling-domain cluster (SERVER); D8 internal first-seen (ONDEVICE)
+FAMILY D: DNS / NETWORK [19][20] (SERVER)
+ N1 TTL/fast-flux; N2 IP/ASN count; N3 hosting ASN reputation; N4 MX/SPF/DMARC (weak legitimacy signal); N5 reverse-DNS mismatch; N6 hosting geography vs brand region; N7 co-hosted domain count
+FAMILY E: TLS / TRANSPORT [21] (SERVER; HTTPS scheme check also ONDEVICE)
+ T1 cert age/issuer profile (free DV alone is not malicious; combine); T2 SAN/CN mismatch; T3 self-signed/expired/chain errors; T4 HTTPS/HSTS absence (RFC 6797); T5 brand in cert subject but not registrable domain; T6 CT presence/count
+FAMILY F: REDIRECT / CLOAKING / EVASION [22][23] (SERVER)
+ R1 chain length (cap 5); R2 cross-domain hops; R3 chained shorteners; R4 JS/meta-refresh redirects; R5 cloaking: mobile vs desktop vs no-referrer difference (DOM-structure Jaccard + screenshot pHash distance); R6 bot-gate/CAPTCHA before content; R7 delayed/conditional redirect
+FAMILY G: PAGE CONTENT / DOM [4][5][6][35][37] (SERVER)
+ C1 password/credential fields; C2 cross-origin/empty/mailto:/IP form action; C3 hidden/zero-size iframes; C4 right-click disabled/onbeforeunload traps; C5 obfuscated JS (eval, atob, unescape, high entropy); C6 external-resource ratio [4][5]; C7 favicon/logo from brand domain; C8 null-anchor ratio; C9 title/meta identity keywords (TF-IDF) vs domain [4][37]; C10 urgency/fear/reward lexicon; C11 sensitive-data requests (card, CVV, OTP, SSN, UPI PIN, seed phrase); C12 target-brand identification vs domain [37]; C13 clipboard hijack; C14 forced-download triggers (.apk, .exe, .scr, .iso, .msi, .zip, HTML smuggling; .apk drive-by is CRITICAL on Android); C15 notification/camera/location prompts; C16 exfiltration endpoints (Telegram/Discord webhooks, form-relay services)
+FAMILY H: VISUAL [8][9][10][36] (SERVER)
+ V1 logo detection + brand match (Phishpedia-style, configurable gallery); V2 pHash screenshot similarity to brand login pages; V3 credential-intent rule: login UI + brand logo + registrable-domain mismatch [10]; V4 DOM/CSS layout similarity to brand templates
+FAMILY I: THREAT INTELLIGENCE [7][24]
+ I1 Google Safe Browsing (hash-prefix); I2 PhishTank/OpenPhish; I3 URLhaus; I4 VirusTotal (all SERVER, optional, cached in Mongo with TTL, graceful degradation); I5 local offline blocklist/allowlist with wildcards (ONDEVICE, updated via signed delta packs). Feed lag is documented [7][24]: absence from a feed is NEVER proof of safety; the UI must say so.
+FAMILY J: CONTEXT / BEHAVIOR
+ X1 user-reported physical context (ONDEVICE); X2 prior verdict history for domain/IP (BOTH); X3 org allow/blocklist (BOTH); X4 campaign-correlation hits (SERVER); X5 device posture (rooted/emulator/Play Integrity fail) as context risk, not blame (ONDEVICE)
+ON-DEVICE ENGINE: all ONDEVICE detectors live in a pure, side-effect-free module (Kotlin :detection-core; mirrored in TypeScript for the web) producing a preliminary verdict in < 300 ms. When online, send only the normalized, redacted URL (or hash prefix in privacy mode) for SERVER detectors and merge. When offline, show "Preliminary (on-device only)" and queue the scan for server confirmation.
+
+======================================================================
+6. SCORING & THREE-TIER JUDGING CRITERIA
+======================================================================
+ 1. Each detector emits p_i in [0,1] and confidence c_i.
+ 2. Within a family: weighted noisy-OR [39]: P_family = 1 - prod(1 - w_i * p_i * c_i).
+ 3. Across families: learned weights (logistic regression/gradient boosting trained on section 15 datasets; the on-device model exported as a coefficient table or TFLite, versioned). Isotonic calibration; report ECE and Brier.
+ 4. Output risk_score (0-100), confidence (0-1), top contributing features (SHAP [30] on server; linear contributions on device).
+Verdict rules (configurable, versioned):
+ - SAFE: score < 30, no hard rule, analysis complete -> ALLOW (with "no feed hit does not guarantee safety").
+ - RISKY: 30 <= score < 70, OR incomplete analysis, OR a single-family strong signal -> WARN (interstitial with evidence + countdown + typed confirmation; strict mode -> BLOCK).
+ - HIGHLY_MALICIOUS: score >= 70 AND >= 2 independent families corroborate, OR a hard rule: (a) confirmed feed hit, (b) sandbox-proven credential harvesting where the form posts to a mismatched domain AND a brand is impersonated (V3/C1/C2/C12), (c) dangerous executable scheme or drive-by .apk -> BLOCK (role "user" cannot override).
+ - Allowlist hit -> SAFE unless a dangerous-scheme rule fires. Blocklist hit -> HIGHLY_MALICIOUS.
+ - Fail closed: timeout/error -> RISKY with tag INCOMPLETE_ANALYSIS, never a silent ALLOW.
+ - Always provide a "Why this verdict" panel: ranked contributions, corroborating families, hard rule applied.
+ - Persist model, rule and policy versions with every scan.
+
+======================================================================
+7. SAFE SANDBOX & NETWORK INSPECTION (SERVER)
+======================================================================
+ - SSRF-hardened fetcher in its own tested module: block private/loopback/link-local/metadata ranges (10/8, 172.16/12, 192.168/16, 127/8, 169.254.0.0/16 incl. 169.254.169.254, ::1, fc00::/7, fe80::/10); re-resolve and re-validate IPs on every redirect (DNS rebinding); http/https only; short timeouts; size caps; redirect cap 5.
+ - Sandbox container: Playwright Chromium, non-root, read-only FS, no host mounts, seccomp/AppArmor, CPU/memory/time limits (~20 s), egress only via a filtering proxy re-applying SSRF rules, downloads blocked (record URL/size/hash only, never execute), permission prompts denied, NO form submission and NO credential entry ever, fresh disposable profile per scan. Mobile (Pixel-class Android Chrome) profile primary; desktop for comparison.
+ - Artifacts: mobile + desktop full-page screenshots, sanitized DOM snapshot, form inventory, redirect chain with timings, resource-domain list, TLS cert (PEM + parsed), HTTP headers, RDAP/WHOIS raw. SHA-256 each; store in GridFS.
+ - Sandbox failure -> RISKY + INCOMPLETE_ANALYSIS. Feature flag "static-only mode" when no sandbox is available.
+
+======================================================================
+8. DATABASE (MONGODB; Room cache on Android)
+======================================================================
+Collections (with JSON-Schema validators): users, roles, api_keys (hashed), refresh_tokens (rotating), devices, scans, findings, evidence (metadata -> GridFS), reports, policies (versioned), allowlist, blocklist, overrides, campaigns, brands, threat_feed_cache (TTL), audit_logs, webhook_deliveries.
+ - Indexes: scans(payload_sha256, created_at, verdict, user_id), unique audit_logs.seq, compound dashboard indexes, TTL for caches/retention, text index for search.
+ - GridFS: screenshots, DOM snapshots, certs, PDF reports (sha256 + metadata).
+ - Audit chain: audit_logs {seq, ts, actor, action, object, details, prev_hash, hash = HMAC_SHA256(server_secret, prev_hash || canonical_json(entry))}, appended in a transaction; GET /audit/verify recomputes and reports the first broken link; the app DB user has NO update/delete rights on audit_logs.
+ - Minimize PII; optional Client-Side Field Level Encryption for IP/email; Mongo auth + TLS; no exposed ports in compose; seed/index/migration scripts; backup/restore guide.
+ - Android Room: ScanEntity, FindingEntity, EvidenceRef, PolicyEntity, ListEntry, AuditEntryLocal (locally hash-chained with a Keystore key), PendingSync; encrypted at rest; migrations; export/delete-all-data; retention settings. Sync via WorkManager, idempotent client-UUID uploads, "server wins for verdicts, client wins for notes".
+
+======================================================================
+9. REPORTS & PHISHING CONTENT WITH PROOF
+======================================================================
+Formats: PDF (WeasyPrint), HTML, JSON, STIX 2.1 (indicators + observed-data). Ed25519-signed with a SHA-256 manifest of all artifacts; verifiable via POST /reports/verify, a CLI script, the web app, and on Android (pinned public key, "Signature valid/invalid" badge, share via FileProvider).
+Sections:
+ 1. Executive summary: verdict badge, score, confidence, rationale, recommended action.
+ 2. Scan metadata: time, app/model/rule/policy versions, user/client, QR thumbnail, decoded payload (defanged: hxxps://, [.]).
+ 3. Attack-chain timeline: QR -> shortener -> redirects -> landing page -> credential form -> exfil endpoint, mapped to MITRE ATT&CK T1566/T1204.
+ 4. EVIDENCE WITH PROOF (key section): each item = observation + artifact + hash + reproduction note:
+    - Annotated screenshot with bounding boxes on login form, impersonated logo, cross-origin form actions (image only, never a live page).
+    - Side-by-side with the genuine brand reference (logo match score, pHash distance).
+    - Escaped, non-executable DOM excerpts (form action highlighted, hidden iframes, obfuscated scripts).
+    - Highlighted urgency/fear phrases.
+    - Redirect-chain graph with per-hop IP, ASN, cert, status.
+    - Raw RDAP/WHOIS + TLS fields; feed hits with source/timestamp; mobile-vs-desktop cloaking comparison.
+ 5. Per-family radar + feature-attribution chart.
+ 6. Policy decision and who/what applied it; overrides with justification.
+ 7. IOC list (defanged), campaign correlations, remediation (do not enter credentials; report to the impersonated brand; if credentials were entered: change passwords, enable MFA, contact the bank).
+ 8. Methodology, limitations (false positives/negatives, feed lag), reference list for every parameter used.
+ 9. Integrity block: manifest hash, signature, verification steps, QR to the verify endpoint.
+SAFETY: all malicious URLs in reports/UI are defanged and non-clickable; page content only as sanitized text or images.
+
+======================================================================
+10. POLICY & PERMISSIONS (RBAC + ABAC, policy-as-code)
+======================================================================
+Roles: admin, analyst, user, viewer, api_client. Versioned policies with /policies/simulate (dry run, before/after verdict diff). Examples: users cannot override BLOCK; analysts may grant a time-limited one-time override with mandatory justification and re-authentication (BiometricPrompt on Android); strict mode blocks RISKY; block non-HTTPS; block shorteners; block domains younger than N days; kiosk mode (allowlist only); per-group rules; device-posture rules. WARN interstitials follow [25][26][17]. Overrides and "open anyway" are always logged (locally and on the server). Safe open: BLOCK never opens; WARN only after delay + confirmation; ALLOW opens via a new tab with rel=noopener noreferrer (web) or Chrome Custom Tabs (Android); never an in-app WebView for untrusted content.
+
+======================================================================
+11. REST API (/api/v1, OpenAPI auto-docs, Pydantic validation, consistent error schema)
+======================================================================
+ - Auth: POST /auth/register|login|refresh|logout (JWT 15 min + rotating refresh, argon2id, optional TOTP), POST /devices/attest (Play Integrity)
+ - POST /scans (url/text/hash-prefix or image) -> verdict, score, confidence, findings, recommended action; GET /scans, GET /scans/{id}, DELETE /scans/{id} (admin); POST /scans/{id}/override; GET /scans/{id}/evidence
+ - POST /scans/{id}/report (pdf|html|json|stix), GET /reports/{id}, POST /reports/verify
+ - CRUD /allowlist, /blocklist, /policies (+ /policies/simulate), /brands (admin); GET /intel/blocklist-delta (signed delta packs)
+ - GET /stats/summary, /campaigns, /logs/audit, /audit/verify, /export/scans; realtime stream (SSE/WebSocket) for the live dashboard feed
+ - API keys: hashed, scoped (scan:create, scan:read, report:read, admin), revocable, shown once
+ - Webhooks on HIGHLY_MALICIOUS: HMAC-signed with timestamp (replay protection), retries with backoff
+ - /healthz, /readyz, /metrics (Prometheus)
+ - Provide the OpenAPI spec and a Postman collection; generate typed clients for the web (TypeScript) and Android (Retrofit).
+
+======================================================================
+12. SECURITY REQUIREMENTS (map every control in the README to OWASP ASVS, API Top 10 and MASVS)
+======================================================================
+Backend: AuthN/AuthZ on every endpoint with object-level checks (BOLA/IDOR); rate limiting + lockout (IP/user/key); request-size limits; strict CORS; security headers (CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy); NoSQL-injection defenses (Pydantic models only, reject $-operator keys); safe uploads; secrets via env only; first-run admin password generated; dependency pinning + pip-audit/npm audit/Bandit; structured JSON logs with correlation IDs; optional SIEM output (CEF/JSON).
+Web: strict CSP (no inline scripts), no dangerouslySetInnerHTML for scanned or page-derived content (escape everything), defanged non-clickable malicious URLs, no iframe/WebView of untrusted content (screenshots and text only), access token in memory + refresh token in HttpOnly SameSite cookie, CSRF protection, route guards (server stays the authority), clipboard on user action only, camera rationale before the prompt, no secrets in the bundle.
+Android: allowBackup=false, no cleartext (network_security_config), certificate pinning with backup pin, Play Integrity attestation, FLAG_SECURE on evidence/report screens, exported="false" on everything except intended entry points (validate every Intent/URI as untrusted), minimal permissions (CAMERA only; Photo Picker/SAF for gallery; POST_NOTIFICATIONS optional), no payload logging in release, R8 obfuscation, tamper/debugger signals, Keystore-bound keys, biometric re-auth for overrides/exports, recents-thumbnail protection, no QUERY_ALL_PACKAGES, no accessibility-service abuse.
+STRIDE threat model (docs/THREAT_MODEL.md) including attacks ON QRShield: crafted QR crashing the decoder, hostile intents, SSRF, sandbox escape, report injection via hostile page content, log poisoning, ReDoS (linear-time regex/timeouts), APK tampering/reverse engineering, token theft, rooted-device attacks; each with a mitigation.
+
+======================================================================
+13. CREATIVE CONCEPT: "THE SHIELD & THE LATTICE" (3D)
+======================================================================
+REFERENCE NOTES (inspiration only; DO NOT copy): from usta.agency take only interaction principles: a percentage preloader, a single-page section flow with section navigation, oversized typographic hero, WebGL as the hero medium, smooth scroll. All visuals, layout, copy and palette must be original and tied to QR phishing defense.
+Metaphor: a QR code is a lattice of tiny cubes (modules). A guardian SHIELD hovers at the centre. Scanned codes dissolve into particles, pass through a scan beam, and the shield reacts to the verdict.
+Procedural 3D objects (no external model required; optional Draco GLB override):
+ a) HERO SHIELD: extruded, bevelled custom geometry, glass/iridescent MeshPhysicalMaterial (transmission + thin-film iridescence) with an inner animated QR-module shader; idle float and mouse-parallax tilt.
+ b) QR LATTICE: InstancedMesh of 21x21 to 41x41 cubes forming a QR-like pattern with visible finder patterns; can ripple, explode, reassemble, dissolve to points.
+ c) SCAN BEAM: volumetric noise-masked additive plane sweeping the lattice; modules light up as they are analysed.
+ d) THREAT PARTICLES: GPU points; repelled/absorbed by the shield on BLOCK.
+ e) VERDICT STATES (signature moment): SAFE = emerald, soft pulse ring, lattice settles, calm orbiting particles. RISKY = amber, shader-driven hairline cracks, flickering suspicious modules, slow warning pulse. HIGHLY_MALICIOUS = crimson, lattice fragments and is repelled by a shockwave bubble, particles disintegrate, optional small camera shake, "BLOCKED" typographic slam.
+ f) FAMILY ORBIT: ten orbiting nodes (one per evidence family), glow = family risk; hover shows a tooltip, click opens that family's evidence; synced with the 2D radar.
+ g) REDIRECT TUNNEL (Result): 3D chain QR -> shortener -> redirect -> landing -> form -> exfil; camera flies the chain on scroll; 2D list fallback.
+ h) THREAT GLOBE (Dashboard): lightweight globe with hosting-geography arcs coloured by verdict.
+ i) CAMPAIGN GRAPH (Dashboard): 3D force graph of correlated scans.
+Every 3D element has an accessible parallel (ARIA summary, e.g. "Shield state: blocked, risk 92 of 100").
+
+======================================================================
+14. DESIGN SYSTEM, THEMES & CURSOR
+======================================================================
+THEMES (first-class; circular-reveal morph transition using the View Transitions API with fallback; respect prefers-color-scheme; remember the choice; tokens feed 2D UI AND 3D uniforms/lights/fog/environment, transitioning over ~600 ms):
+ OBSIDIAN (dark, default; security-ops feel): --bg #070A12, glass surface rgba(255,255,255,0.04), border rgba(255,255,255,0.08), text #E8EDF7, muted #8A94A8, accent gradient #22D3EE -> #7C5CFF, safe #34D399, risky #FBBF24, malicious #F43F5E. Faint grid + noise, radial glows, bloom on emissives.
+ DAYLIGHT (light; clinical-lab feel, NOT merely inverted): --bg #F6F8FC, white surfaces with soft shadows, border rgba(10,20,40,0.08), text #0B1220, muted #5B6679, accent #4F46E5 -> #0891B2, safe #059669, risky #D97706, malicious #DC2626. 3D adapts: lighter environment, no bloom, crisper glass, soft contact shadows, ink-like particles.
+ General: 8-pt grid, 14-24 px radii, glassmorphism used sparingly, hairline borders, fluid clamp() typography.
+ Accessibility: WCAG 2.2 AA in BOTH themes; verdicts never by colour alone (icon + label + pattern + optional haptic/sound); visible focus rings; full keyboard operation; colour-blind-safe (verified).
+UNIQUE CURSOR "RETICLE" (pointer devices only; native cursor kept for touch, text inputs, and reduced-motion): a precise dot + a lagging ring of four corner brackets (like a QR finder pattern). States: idle (breathing ring, spring-eased); over interactive elements (brackets snap magnetically to the bounding box, label chip: "SCAN", "OPEN", "VIEW PROOF"); over the 3D shield (radial probe, shield tilts toward pointer, nearby lattice modules scatter via a cursor-world-position uniform); over a URL (magnifier mode: registrable domain highlighted, rest dimmed, tiny "copy defanged" action); over verdict badges (ring takes verdict colour + icon); press (brackets contract + ripple); drag (grabber); scanner page (crosshair with tap-to-focus hints); hero-only subtle particle trail (off in the dashboard). Implementation: one fixed element, transforms only, rAF, throttled hit-testing, mix-blend-mode where useful, matching animated focus ring for keyboard users. Android equivalent: a touch reticle (corner-bracket ripple on press) plus per-verdict haptics.
+
+======================================================================
+15. EXPERIENCE FLOW & PAGES (WEB; Android mirrors the same flow in Compose)
+======================================================================
+A) PRELOADER: a QR lattice builds module-by-module while the percentage counts 0 -> 100% (real progress: fonts, shaders, assets, first API ping); at 100% it collapses into the shield and the hero reveals. Skipped on repeat visits and with reduced-motion.
+B) LANDING (single page; nav pills: Home / How it works / Proof / Dashboard / Access; header with logo, theme toggle, "Scan now", login):
+ 1. HOME: giant stacked headline over the shield ("SCAN. DON'T TRUST." / "Stop QR phishing before the tap."), two CTAs, scroll cue.
+ 2. THE THREAT (scroll-pinned): a sticker is "pasted over" a legitimate poster QR; the URL expands to reveal a homograph domain with confusable characters highlighted. Cited statistics only, each with a source link.
+ 3. HOW IT WORKS (pinned scroll story, one camera path, 5 beats): Decode -> Static analysis (ten family nodes light up) -> Threat intel -> Sandbox detonation (glass-cube sandbox with a tiny phone showing only the fixture page) -> Verdict (shield transforms into its state).
+ 4. PROOF: draggable before/after of a fake-brand ("ExampleBank") phishing page vs the genuine reference with annotated bounding boxes and hash badges; hover shows "why suspicious" with [n] reference chips.
+ 5. TRY IT: embedded scanner with demo payloads (IP host, punycode lookalike, mock shortener chain, javascript: scheme, benign); runs the full cinematic.
+ 6. FOOTER: integrity statement (signed reports, tamper-evident logs), links, language switch.
+ Scroll: Lenis + GSAP ScrollTrigger scrub for camera path and shield transforms; scroll progress shown as a thin scan line.
+C) APP SHELL: collapsible left rail, top bar with command palette (Ctrl/Cmd+K) and global search, alerts, role badge, theme toggle. Page transitions: crossfade + skippable lattice wipe. Routes: Scanner, Result, History, Dashboard, Campaigns, Evidence Viewer, Reports, Policies (+simulate), Allow/Blocklists, Brands, Audit Log, API Keys, Settings. Role-based UI (hide/disable with an explanatory tooltip).
+D) SCANNER: full-bleed camera/upload area with a depth-tilted viewfinder (animated corner brackets, scan line). Modes: Camera / Upload / Paste / Demo. Torch, zoom, multi-code warning ("2 codes detected: possible barcode-in-barcode"), "Was this a sticker over another code?" toggle (feeds Q3/X1). On decode: freeze frame, modules flip into the 3D lattice, staged stepper (Decoding -> Static checks -> Intel -> Sandbox -> Scoring) with live per-family fill rings. NEVER auto-open.
+E) RESULT (hero moment): 3D verdict stage (shield + lattice + family orbit in its verdict state), semi-circular risk gauge (count-up), confidence meter, big verdict label with icon. URL in mono with the registrable domain highlighted and confusable characters underlined (tooltip shows real code points); defanged copy button. "Why this verdict" panel (ranked contributions, corroborating families, hard rule, versions). Family radar synced to the 3D orbit. Evidence accordion: zoom/pan annotated screenshot, mobile-vs-desktop cloaking slider, escaped DOM excerpt viewer, 3D redirect tunnel (2D fallback), TLS and RDAP/WHOIS cards, feed hits, urgency-phrase highlights; every artifact shows a SHA-256 chip with a "verified" tick. Actions by role/policy: BLOCK = no open button (Report / Download report / Request override with justification + re-auth); WARN = interstitial with real destination, evidence summary, countdown, typed confirmation; ALLOW = "Open safely" plus the "no feed hit does not guarantee safety" note. "Preliminary / Server-confirmed" chip; INCOMPLETE_ANALYSIS state with a clear explanation. Report download (PDF/JSON/STIX) with a signature-verified badge. "Report this QR location".
+F) DASHBOARD "THREAT OPS CONSOLE" (mission-control wall; bento grid, draggable/resizable widgets via react-grid-layout, layout saved per user):
+ 1 Threat Globe (hosting arcs by verdict, time scrubber 24 h/7 d, click a country to filter everything); 2 Live Radar Feed (radar sweep, scans as blips: size = risk, colour = verdict; SSE/WebSocket, mock in demo); 3 Verdict donut with delta vs previous period; 4 Time-series of scans/blocks (brushable, annotated "campaign detected" spikes); 5 Aggregate family radar; 6 Top risk factors with [n] chips; 7 Top blocked domains (defanged, sparklines, cursor magnifier); 8 3D Campaign Graph (click -> campaign card + "generate STIX bundle"); 9 Policy impact (blocked/warned/allowed per rule, simulate shortcut); 10 Overrides & analyst activity timeline; 11 Audit-integrity widget (linked-block hash chain visual, "Chain verified" / "Broken at #seq", verify button); 12 Alerts feed; 13 System health (API, sandbox, Mongo, Redis, feed freshness).
+ Global filters (date, verdict, family, role, domain), saved views, CSV/JSON export, full-screen widgets, "Present mode" (auto-cycling SOC-wall kiosk view, dark-optimised). Numbers count up; charts animate in; every chart has a table fallback.
+G) OTHER PAGES: History (virtualised, filters, saved searches, shortcuts); Reports (verify a signature by upload or ID); Policies (visual rule builder + dry-run with before/after diff); Allow/Blocklists (wildcard editor with validation); Brands (reference gallery with logo upload); Audit Log (timeline + chain badge); API Keys (scoped, shown-once modal); Settings (theme, motion level, privacy mode, local-only mode, strict mode, retention, language, data export/delete).
+H) ANDROID SPECIFICS: dark-first Material 3 with Obsidian/Daylight tokens; scanner (CameraX + ML Kit) -> staged analysis -> verdict stage (Filament/SceneView or AGSL shader shield; 2D Canvas fallback for low-end) -> evidence -> report; home-screen widget "Scan", Quick Settings tile, app shortcuts, adaptive/themed icon, WindowSizeClass for tablets/foldables, edge-to-edge, 48 dp targets, font scale to 200%, TalkBack labels, ANIMATOR_DURATION_SCALE respected, English + Hindi strings, per-verdict haptic patterns. Dashboard widgets adapted to a scrollable bento. Demo build variant with the harmless synthetic payloads.
+
+======================================================================
+16. MOTION, PERFORMANCE, ACCESSIBILITY
+======================================================================
+ - One motion language: cubic-bezier(0.22, 1, 0.36, 1) for entrances, springs for cursor/drag, 150-250 ms micro, 600-1200 ms hero. Motion carries meaning (scan = beam, analysis = nodes filling, danger = shockwave/fracture, safety = settle/pulse). Optional sound (off by default) and haptics (navigator.vibrate / Android haptics) per verdict.
+ - Performance: 60 fps on mid-range laptops, 30+ fps on mid-range phones; DPR cap (<=2 desktop, <=1.5 mobile); drei PerformanceMonitor + detect-gpu tiers auto-reduce bloom/particles/instances; InstancedMesh + GPU points; animation in useFrame with refs (no per-frame React renders); lazy-load the 3D chunk behind the preloader (landing JS < ~250 KB gzip excluding 3D); one WebGL canvas on mobile; pause when hidden/off-screen; dispose resources on unmount; Lighthouse: landing >= 85 performance (with 3D), accessibility >= 95, best practices >= 95; non-3D app pages >= 95.
+ - Fallbacks: no WebGL / low-end / "Lite mode" -> tasteful 2D SVG/Lottie shield preserving all information and flows; reduced-motion -> static poster frames, no camera moves/parallax/shake, cursor system off.
+ - Accessibility: ARIA live regions announce scan progress and verdicts; text alternatives for 3D and charts; high-contrast and large-text modes; i18n-ready (English + Hindi sample, RTL-safe); mobile-first with breakpoints for phone/tablet/desktop/ultrawide.
+ - Mock mode (MSW on web; fake repository on Android) so every verdict tier and a sample report run without the backend.
+
+======================================================================
+17. EVALUATION (docs/EVALUATION.md + reproducible notebook/scripts)
+======================================================================
+ - Datasets: phishing URLs from PhishTank/OpenPhish/URLhaus (respect terms), benign from Tranco [31], UCI Phishing Websites [32], ISCX-URL2016 [33], PhiUSIIL [VERIFY citation]. Generate harmless QR images for each URL; add physical-capture augmentations (blur, rotation, perspective, glare, low-res); compare decode success of ML Kit vs ZXing vs pyzbar/OpenCV.
+ - Baselines: (a) blocklist-only, (b) lexical-only ML [2][34], (c) lexical + domain, (d) on-device-only QRShield, (e) full QRShield, (f) ablation removing each family.
+ - Metrics: precision, recall, F1, ROC-AUC, PR-AUC, FPR at fixed TPR, ECE/Brier, 3-tier confusion matrix, latency p50/p95; ANDROID: on-device latency on low/mid/high devices, scan-to-verdict time, APK size, memory, battery over 100 scans, cold start; WEB: Lighthouse, FPS by GPU tier, bundle sizes. TEMPORAL split; McNemar/bootstrap CIs.
+ - Evaluate each novelty claim N1-N11 individually and report honestly where it does not help.
+ - Usability study protocol (SUS + warning-comprehension task, informed by [25][26]) for the 3D verdict experience vs a plain 2D result, documented even if not run.
+ - Error analysis: FPs on top benign sites, FNs on compromised-legitimate-site phishing, limitations.
+
+======================================================================
+18. TESTING & CI
+======================================================================
+ - Backend: unit tests for every detector (positive/negative fixtures), scoring/calibration, verdict rules, policy engine, SSRF guard (127.0.0.1, 169.254.169.254, DNS rebinding, redirect-to-internal), hash-chain tamper detection, RBAC/BOLA, NoSQL injection, oversized uploads, expired tokens, report-signature verification; property-based tests for URL normalization; coverage >= 80%.
+ - Android: JUnit5 + MockK + Turbine for :detection-core and view models; Compose UI tests for scan -> result -> block; Espresso for intents/share-sheet; camera tests with injected frames; Accessibility Test Framework; Paparazzi/Roborazzi screenshots; security tests (hostile intents, huge/invalid-UTF-8/zero-width payloads, pinning failure, tampered report signature rejection, rooted-device simulation); coverage >= 80% on :detection-core.
+ - Web: Vitest for the TypeScript detection mirror (parity tests against shared fixtures), Playwright for scan -> verdict in all three tiers, theme switching, reduced-motion, Lite mode, keyboard-only navigation; axe-core in CI; screenshot tests in both themes; Storybook stories for every component in both themes.
+ - CI (GitHub Actions): ruff, mypy, bandit, pip-audit, pytest; ESLint, Prettier, npm audit, Vitest, Playwright, Lighthouse CI; ktlint, detekt, Android Lint, unit + emulator tests, OWASP dependency-check.
+
+======================================================================
+19. DELIVERABLES
+======================================================================
+Monorepo: /backend, /sandbox, /web, /android, /shared (OpenAPI spec, test fixtures, design tokens JSON), /docs, docker-compose.yml, .env.example, Makefile.
+Docs: LITERATURE_REVIEW.md, EVALUATION.md, THREAT_MODEL.md, DESIGN.md (concept, colour/typography tokens for both themes, motion principles, cursor spec, accessibility and performance decisions), README (one-command backend run, web run with mock mode on by default, Android Studio run steps, architecture diagrams, curl examples, contributions N1-N11, limitations, ethics, demo shot list for a viva). Postman collection. A sample signed PDF report for each verdict tier produced from demo mode. GLSL shader files commented per effect (module grid, scan beam, shield cracks, shockwave, particle repulsion). Signed release-build guide and Play Store checklist (Data Safety notes, privacy policy template).
+
+CONSTRAINTS
+Strictly defensive. No phishing kits, no malicious QR generation, no credential submission, no live rendering of malicious content. Only harmless test QR codes and the fictional brand "ExampleBank". Never auto-open scanned links. Do not copy any third-party site's assets, layout or text. Be honest about limitations and never overstate detection accuracy. All code must compile/run with no console errors, every module has at least one working test, and every animation has a reduced-motion alternative.
+
+BUILD ORDER (after each stage, show how to run and verify before moving on):
+ 1. docs/LITERATURE_REVIEW.md + data models (Mongo schemas, Room entities) + shared OpenAPI contract + design tokens
+ 2. Detection core (parsers + ONDEVICE detectors + scoring + verdict rules) in Kotlin and TypeScript with shared fixtures and tests
+ 3. Web design system: tokens, Obsidian/Daylight themes, theme-morph, base components, Storybook
+ 4. Reticle cursor + magnetic interactions
+ 5. 3D foundation: canvas, lighting/environment, procedural shield + lattice + materials, theme-aware uniforms, performance tiers/Lite fallback
+ 6. Preloader + landing page with the scroll-driven camera story
+ 7. Backend core: auth, MongoDB models, REST API, policy/RBAC, audit chain
+ 8. Backend sandbox + SSRF guard + evidence + SERVER detectors + feeds
+ 9. Web scanner + staged analysis + result page with the three verdict cinematics, family orbit, evidence viewer, redirect tunnel (mock mode, then real API)
+ 10. Web app shell + dashboard (globe, radar feed, campaign graph, audit-chain widget) + policies/lists/reports/audit/API keys/settings
+ 11. Reports: server generation (PDF/HTML/JSON/STIX, signing) + verification in web
+ 12. Android app: scanner + on-device engine + result (offline MVP) -> policy/biometric re-auth -> networking/sync/pinning/Play Integrity -> reports + signature verification -> dashboard/admin -> shader/3D verdict stage + design polish -> demo variant
+ 13. Accessibility pass, reduced-motion/Lite mode, performance tuning, i18n
+ 14. Evaluation, security tests, CI, threat model, final docs, demo shot list.
+
+
+
+easy to access for user app. you can keep theme and fonts as required to project to keep it as magical as possible
