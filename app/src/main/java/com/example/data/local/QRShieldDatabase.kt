@@ -12,8 +12,9 @@ import androidx.room.RoomDatabase
         AuditCheckpointEntity::class,
         VerdictHistoryEntity::class,
         ListEntryEntity::class,
+        TrustedSpotEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class QRShieldDatabase : RoomDatabase() {
@@ -22,6 +23,7 @@ abstract class QRShieldDatabase : RoomDatabase() {
     abstract fun auditCheckpointDao(): AuditCheckpointDao
     abstract fun verdictHistoryDao(): VerdictHistoryDao
     abstract fun listEntryDao(): ListEntryDao
+    abstract fun trustedSpotDao(): TrustedSpotDao
 
     companion object {
         @Volatile

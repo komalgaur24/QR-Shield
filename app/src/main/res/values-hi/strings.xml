@@ -1,24 +1,283 @@
 <resources>
     <string name="app_name">QRShield</string>
-    <string name="shortcut_scan_short">QR स्कैन</string>
-    <string name="shortcut_scan_long">सुरक्षित QR स्कैन करें</string>
-    <string name="shortcut_paste_short">URL जांचें</string>
-    <string name="shortcut_paste_long">पेस्ट किए गए पेलोड की जांच करें</string>
-    <string name="tile_scan_label">QRShield स्कैन</string>
     <string name="nav_scan">स्कैन</string>
     <string name="nav_ops">थ्रेट ऑप्स</string>
     <string name="nav_history">इतिहास</string>
-    <string name="nav_guard">सुरक्षा</string>
-    <string name="tagline">स्कैन करें। आँख मूँदकर भरोसा न करें।</string>
-    <string name="subtitle">टैप करने से पहले QR फ़िशिंग रोकें</string>
+    <string name="nav_toolkit">टूलकिट</string>
+    <string name="nav_guard">गार्ड</string>
+    <string name="tagline">स्कैन करें. आँख मूंदकर भरोसा न करें.</string>
+    <string name="subtitle">लिंक खोलने से पहले QR फ़िशिंग को रोकें</string>
     <string name="verdict_safe">सुरक्षित</string>
-    <string name="verdict_risky">संदिग्ध</string>
-    <string name="verdict_malicious">अवरुद्ध</string>
-    <string name="preliminary_badge">प्रारंभिक · ऑन-डिवाइस</string>
+    <string name="verdict_risky">जोखिम भरा</string>
+    <string name="verdict_malicious">ब्लॉक किया गया</string>
+    <string name="preliminary_badge">प्रारंभिक · फोन पर जांच</string>
     <string name="live_checked_badge">लाइव पुनः जांच (N13)</string>
-    <string name="incomplete_badge">अधूरा विश्लेषण · सुरक्षित रोक</string>
-    <string name="uncalibrated_badge">नियम-आधारित (अंशांकित नहीं)</string>
+    <string name="incomplete_badge">अधूरी जांच · सुरक्षित रोक</string>
+    <string name="uncalibrated_badge">नियम-आधारित स्कोर</string>
     <string name="demo_data_badge">डेमो डेटा</string>
-    <string name="feed_lag_note">थ्रेट फ़ीड में न होना सुरक्षा की गारंटी नहीं है [7][24]।</string>
+    <string name="feed_lag_note">थ्रेट सूची में न होना सुरक्षा की गारंटी नहीं देता [7][24]।</string>
     <string name="rechecking_open_gate">खोलने से पहले गंतव्य की पुनः जांच हो रही है (N13)…</string>
+
+    <!-- Scan Sources -->
+    <string name="source_badge_prefix">स्रोत: %1$s</string>
+    <string name="source_camera">कैमरा</string>
+    <string name="source_gallery">गैलरी</string>
+    <string name="source_shared">शेयर किया गया</string>
+    <string name="source_clipboard">क्लिपबोर्ड</string>
+    <string name="source_manual">मैनुअल इनपुट</string>
+    <string name="source_demo">डेमो लैब</string>
+
+    <!-- Help & Shared UI -->
+    <string name="help_chip_label">?</string>
+    <string name="help_chip_cd">सहायता: यह स्क्रीन कैसे काम करती है</string>
+    <string name="action_close">बंद करें</string>
+
+    <!-- Toolkit Tab -->
+    <string name="toolkit_title">सुरक्षा टूलकिट</string>
+    <string name="toolkit_subtitle">नकली, बदले हुए या छिपे हुए QR खतरों को पकड़ने के छह ऑन-डिवाइस टूल</string>
+    <string name="toolkit_help_title">सुरक्षा टूलकिट के बारे में</string>
+    <string name="toolkit_help_body">टूलकिट में QRShield के रोज़मर्रा के सुरक्षा टूल एक जगह हैं। सब कुछ पहले आपके फोन पर चलता है—कोई भी लिंक अपने आप नहीं खुलता और आपके भेजे बिना कुछ भी अपलोड नहीं होता। विवरण देखने के लिए किसी भी टाइल पर टैप करें।</string>
+    <string name="toolkit_decoder_title">साझा मल्टी-पास QR डिकोडर</string>
+    <string name="toolkit_decoder_body">कैमरा, गैलरी और शेयर की गई तस्वीरों में सक्रिय: मूल, कंट्रास्ट-एन्हांस्ड, डाउनस्केल/अपस्केल, रोटेटेड और इनवर्टेड पास के साथ ML Kit + ZXing फ़ॉलबैक चलाता है (अधिकतम 8 कोड प्रति फ्रेम)।</string>
+    <string name="toolkit_stage_ready">सक्रिय</string>
+    <string name="toolkit_stage_next">अगला चरण</string>
+    <string name="toolkit_open_scanner">स्कैन टैब खोलें</string>
+    <string name="toolkit_open_guard">गार्ड टैब खोलें</string>
+
+    <!-- 6 Toolkit Tiles -->
+    <string name="tile_xray_title">लाइव एक्स-रे स्कैन</string>
+    <string name="tile_xray_desc">कैमरा व्यू में सभी QR कोड पर सुरक्षा बैज देखें</string>
+    <string name="tile_xray_cd">लाइव एक्स-रे स्कैन: कैमरा व्यू में सभी QR कोड पर सुरक्षा बैज देखें</string>
+
+    <string name="tile_spots_title">भरोसेमंद स्थान</string>
+    <string name="tile_spots_desc">जगह सेव करें और स्टिकर बदलने पर चेतावनी पाएं</string>
+    <string name="tile_spots_cd">भरोसेमंद स्थान: जगह सेव करें और स्टिकर बदलने पर चेतावनी पाएं</string>
+
+    <string name="tile_share_title">शेयर-टू-चेक</string>
+    <string name="tile_share_desc">शेयर की गई फ़ोटो, संदेश, गैलरी और क्लिपबोर्ड जांचें</string>
+    <string name="tile_share_cd">शेयर-टू-चेक: शेयर की गई फ़ोटो, संदेश, गैलरी और क्लिपबोर्ड जांचें</string>
+
+    <string name="tile_scam_game_title">स्कैम पहचानें</string>
+    <string name="tile_scam_game_desc">असली इंजन संकेतों के साथ 5-राउंड प्रशिक्षण खेल</string>
+    <string name="tile_scam_game_cd">स्कैम पहचानें: असली इंजन संकेतों के साथ 5-राउंड प्रशिक्षण खेल</string>
+
+    <string name="tile_family_title">फ़ैमिली गार्ड</string>
+    <string name="tile_family_desc">पिन लॉक और बोलकर सुनाने के साथ आसान एल्डर मोड</string>
+    <string name="tile_family_cd">फ़ैमिली गार्ड: पिन लॉक और बोलकर सुनाने के साथ आसान एल्डर मोड</string>
+
+    <string name="tile_poster_title">वेरिफ़ाइड पोस्टर स्टूडियो</string>
+    <string name="tile_poster_desc">अपनी वेबसाइट के लिए साइन किए QR पोस्टर बनाएं</string>
+    <string name="tile_poster_cd">वेरिफ़ाइड पोस्टर स्टूडियो: अपनी वेबसाइट के लिए साइन किए QR पोस्टर बनाएं</string>
+
+    <!-- Feature 1: Live X-Ray Scan -->
+    <string name="xray_toggle_label">एक्स-रे</string>
+    <string name="xray_toggle_cd">लाइव एक्स-रे मल्टी-QR ओवरले चालू या बंद करें</string>
+    <string name="xray_overlap_banner">यहाँ कई कोड हैं, एक स्टिकर हो सकता है।</string>
+    <string name="xray_multi_spaced_hint">%1$d QR कोड · जांचने के लिए बैज टैप करें</string>
+    <string name="xray_single_hint">1 QR तैयार · रिपोर्ट देखने के लिए टैप करें</string>
+    <string name="xray_idle_hint">कैमरा QR की ओर रखें · कोई लिंक अपने आप नहीं खुलेगा</string>
+    <string name="xray_cap_truncated">पहले %1$d कोड दिखाए जा रहे हैं (अधिकतम सीमा)</string>
+    <string name="xray_help_title">लाइव एक्स-रे स्कैन कैसे काम करता है</string>
+    <string name="xray_help_body">लाइव एक्स-रे कैमरे में दिखने वाले सभी QR कोड की जांच सीधे आपके फोन पर करता है—कोई लिंक खोले या इंटरनेट पर भेजे बिना। हरा मतलब कोई बड़ा खतरा नहीं, पीला मतलब ध्यान से जांचें, और लाल मतलब ब्लॉक या उच्च जोखिम। पूरी रिपोर्ट देखने के लिए किसी भी बैज पर टैप करें।</string>
+    <string name="xray_badge_cd">%1$s: %2$s। पूरी रिपोर्ट खोलने के लिए डबल-टैप करें।</string>
+
+    <!-- 3-word Live X-Ray Reasons -->
+    <string name="xray_reason_blocked_rule">नियम से ब्लॉक</string>
+    <string name="xray_reason_dangerous_link">खतरनाक लिंक</string>
+    <string name="xray_reason_app_download">ऐप डाउनलोड</string>
+    <string name="xray_reason_lookalike_letters">नकली अक्षर</string>
+    <string name="xray_reason_brand_spoof">नकली ब्रांड नाम</string>
+    <string name="xray_reason_short_link">छोटा लिंक</string>
+    <string name="xray_reason_unencrypted">असुरक्षित लिंक</string>
+    <string name="xray_reason_open_wifi">खुला वाई-फ़ाई</string>
+    <string name="xray_reason_payment_qr">भुगतान अनुरोध</string>
+    <string name="xray_reason_secret_leak">गोपनीय डेटा लिंक</string>
+    <string name="xray_reason_multiple_codes">स्टिकर का खतरा</string>
+    <string name="xray_reason_signed_qr">हस्ताक्षरित QR</string>
+    <string name="xray_reason_trusted_list">भरोसेमंद सूची</string>
+    <string name="xray_reason_looks_fine">ठीक लगता है</string>
+    <string name="xray_reason_check_carefully">ध्यान से जांचें</string>
+    <string name="xray_reason_high_risk">अत्यधिक जोखिम</string>
+
+    <!-- Guard Live X-Ray Telemetry -->
+    <string name="xray_telemetry_title">लाइव एक्स-रे फ़्रेम गति (यह फोन)</string>
+    <string name="xray_telemetry_subtitle">असली कैमरा फ़्रेम पर मापा गया · कोई नकली आंकड़ा नहीं</string>
+    <string name="xray_telemetry_unmeasured">अभी तक मापा नहीं गया — वास्तविक समय मापने के लिए स्कैन टैब में कैमरे से QR कोड देखें।</string>
+    <string name="xray_telemetry_median">औसत (Median)</string>
+    <string name="xray_telemetry_p95">95वां प्रतिशतक</string>
+    <string name="xray_telemetry_fps">लाइव FPS</string>
+    <string name="xray_telemetry_samples">%1$d फ़्रेम मापे गए · अंतिम पास: %2$s</string>
+
+    <!-- Feature 3: Share-to-Check & Explicit Clipboard -->
+    <string name="action_check_clipboard">क्लिपबोर्ड जांचें</string>
+    <string name="clipboard_empty_toast">क्लिपबोर्ड खाली है — पहले कोई लिंक या QR टेक्स्ट कॉपी करें।</string>
+    <string name="clipboard_read_denied">अभी क्लिपबोर्ड नहीं पढ़ा जा सका। मैनुअल जांच के लिए URL पेस्ट करें दबाएं।</string>
+    <string name="share_sheet_title">शेयर-टू-चेक हब</string>
+    <string name="share_sheet_subtitle">किसी भी ऐप से शेयर किए गए लिंक या QR फ़ोटो जांचें—बिना खोले या अपलोड किए।</string>
+    <string name="share_help_title">शेयर-टू-चेक कैसे काम करता है</string>
+    <string name="share_help_body">WhatsApp, संदेश या फ़ोटो से कोई भी तस्वीर या लिंक सीधे QRShield पर शेयर करें, या यहाँ फ़ोटो चुनें / क्लिपबोर्ड जांचें दबाएं। QRShield आपके फोन पर मल्टी-पास डिकोडर चलाता है (प्रति बैच अधिकतम 8 चित्र या 8 कोड, 16 MB सीमा) और कभी बैकग्राउंड में क्लिपबोर्ड नहीं पढ़ता।</string>
+    <string name="share_pick_photos">गैलरी से फ़ोटो चुनें</string>
+    <string name="share_paste_manual">URL या टेक्स्ट पेस्ट करें</string>
+    <string name="share_multi_title">मिले हुए QR कोड (%1$d)</string>
+    <string name="share_multi_subtitle">पूरी रिपोर्ट देखने के लिए नीचे किसी भी QR कोड को चुनें। कुछ भी अपने आप नहीं खुलेगा।</string>
+    <string name="share_error_empty">शेयर किए गए आइटम में कोई उपयोगी सामग्री नहीं मिली।</string>
+    <string name="share_error_no_qr">शेयर की गई तस्वीर में कोई QR कोड नहीं मिल सका।</string>
+    <string name="share_error_too_large">16 MB सुरक्षा सीमा से बड़ी तस्वीर छोड़ दी गई।</string>
+
+    <!-- Backend Mathematical Score Formulation Card -->
+    <string name="formula_title">स्कोर गणित · Noisy-OR फ़्यूज़न</string>
+    <string name="formula_subtitle">%1$d/100 स्कोर की चरण-दर-चरण ऑन-डिवाइस गणना</string>
+    <string name="formula_toggle_show">चरण-दर-चरण गणित देखें</string>
+    <string name="formula_toggle_hide">गणित छिपाएं</string>
+    <string name="formula_help_title">जोखिम स्कोर कैसे निकाला जाता है</string>
+    <string name="formula_help_body">हर सक्रिय नियम एक स्कोर s और विश्वास k देता है। एक समूह के संकेत Noisy-OR सूत्र P(family) = 1 - product(1 - s*k) से जुड़ते हैं। इसके बाद सभी सक्रिय समूह 0.48 * औसत + 0.52 * अधिकतम + सह-संकेत बढ़त से जुड़ते हैं और कड़े नियम या भरोसेमंद सूची के अनुसार अंतिम 0–100 स्कोर बनता है।</string>
+
+    <!-- Guard N12 Verify -->
+    <string name="guard_verify_qr">हस्ताक्षरित QR सत्यापित करें</string>
+
+    <!-- Stage 4: Trusted Spots & Swap Alarm -->
+    <string name="spots_screen_title">भरोसेमंद स्थान</string>
+    <string name="spots_screen_subtitle">नकली स्टिकर बदलाव पकड़ने के लिए असली QR स्थानों को अपने फ़ोन में सेव करें।</string>
+    <string name="spots_help_title">भरोसेमंद स्थान कैसे काम करते हैं</string>
+    <string name="spots_help_body">असली QR कोड स्कैन करने के बाद \"यह स्थान सेव करें\" चुनें (जैसे कॉलेज कैंटीन मेनू)। QRShield केवल वेबसाइट डोमेन और पते का फ़िंगरप्रिंट फ़ोन में रखता है—और चाहें तो लगभग 100 मीटर का मोटा क्षेत्र। बाद में उसी स्थान पर अलग डोमेन वाला QR मिलने पर तुरंत \"संभावित बदला हुआ स्टिकर!\" चेतावनी दिखेगी।</string>
+    <string name="spots_empty_title">अभी कोई भरोसेमंद स्थान सेव नहीं है</string>
+    <string name="spots_empty_body">कोई असली QR कोड स्कैन करें और उस जगह की सुरक्षा के लिए परिणाम स्क्रीन पर \"यह स्थान सेव करें\" दबाएं।</string>
+    <string name="spots_location_status_on">आस-पास पहचान के लिए मोटी लोकेशन (~100 मी) चालू है</string>
+    <string name="spots_location_status_off">लोकेशन वैकल्पिक है — आप कभी भी मैन्युअल रूप से स्थान चुन सकते हैं</string>
+    <string name="spots_enable_location_btn">~100 मी लोकेशन चालू करें</string>
+    <string name="spots_scan_spot_btn">अभी जांचें</string>
+    <string name="spots_delete_cd">भरोसेमंद स्थान %1$s हटाएं</string>
+    <string name="spots_domain_label">डोमेन: %1$s</string>
+    <string name="spots_fingerprint_label">फ़िंगरप्रिंट: %1$s</string>
+    <string name="spots_area_attached">~100 मी क्षेत्र सेव (%1$s, %2$s)</string>
+    <string name="spots_area_none">लोकेशन नहीं जोड़ी गई</string>
+    <string name="spots_save_button">यह स्थान सेव करें</string>
+    <string name="spots_save_title">भरोसेमंद स्थान सेव करें</string>
+    <string name="spots_save_name_label">स्थान का नाम</string>
+    <string name="spots_save_name_hint">जैसे: कॉलेज कैंटीन मेनू</string>
+    <string name="spots_save_attach_location">मोटा क्षेत्र जोड़ें (~100 मी, वैकल्पिक)</string>
+    <string name="spots_save_location_hint">~100 मीटर तक गोल किया गया और केवल इसी फ़ोन पर सहेजा जाता है।</string>
+    <string name="spots_save_location_denied">लोकेशन छोड़ी गई — आप कभी भी इस स्थान को मैन्युअल चुन सकते हैं।</string>
+    <string name="spots_confirm_save">स्थान सेव करें</string>
+    <string name="spots_check_against">सेव किए स्थान से मिलाएं</string>
+    <string name="spots_pick_title">सेव किए स्थान से तुलना करें</string>
+    <string name="spots_active_chip">स्थान: %1$s</string>
+    <string name="spots_matches_badge">इस स्थान से मेल खाता है</string>
+    <string name="spots_matches_detail">\"%1$s\" (%2$s) के समान वेबसाइट डोमेन।</string>
+    <string name="spots_exact_match_note">पूरा पता फ़िंगरप्रिंट भी बिल्कुल समान है।</string>
+    <string name="spots_path_changed_note">डोमेन समान है, लेकिन लिंक का रास्ता बदला है — विवरण ध्यान से देखें।</string>
+    <string name="spots_swap_alert_title">संभावित बदला हुआ स्टिकर!</string>
+    <string name="spots_swap_alert_subtitle">यह QR कोड आपके सेव किए स्थान \"%1$s\" से अलग डोमेन पर ले जाता है। किसी ने असली कोड पर नकली स्टिकर चिपकाया हो सकता है।</string>
+    <string name="spots_swap_expected">अपेक्षित स्थान</string>
+    <string name="spots_swap_found">स्कैन में मिला</string>
+    <string name="spots_swap_report_btn">इस स्थान की रिपोर्ट करें</string>
+    <string name="spots_swap_reported">रिपोर्ट हो गई</string>
+    <string name="spots_swap_do_not_open">मत खोलें</string>
+    <string name="spots_swap_inspect_anyway">तकनीकी विवरण देखें</string>
+
+    <!-- Stage 5: Family Guard & Read-Aloud -->
+    <string name="family_screen_title">परिवार सुरक्षा</string>
+    <string name="family_screen_subtitle">आसान 4-बटन सीनियर मोड: आवाज़ में परिणाम, परिवार से पूछें और 1930 हेल्पलाइन।</string>
+    <string name="family_help_title">परिवार सुरक्षा कैसे काम करती है</string>
+    <string name="family_help_body">4 अंकों का फ़ैमिली PIN सेट करें और सीनियर मोड चालू करें। स्क्रीन पर केवल 4 बड़े सुरक्षित बटन दिखेंगे: QR स्कैन करें, फ़ोटो जांचें, पिछला परिणाम सुनें, या 1930 साइबर हेल्पलाइन डायल करें। बाहर निकलने के लिए फ़ैमिली PIN या फ़िंगरप्रिंट ज़रूरी है। कुछ भी अपने आप नहीं भेजा जाता।</string>
+    <string name="family_pin_card_title">फ़ैमिली PIN लॉक</string>
+    <string name="family_pin_status_set">फ़ैमिली PIN लॉक इस फ़ोन पर सक्रिय है।</string>
+    <string name="family_pin_status_unset">सीनियर मोड चालू करने से पहले 4 से 8 अंकों का PIN सेट करें।</string>
+    <string name="family_pin_input_label">नया PIN (4–8 अंक)</string>
+    <string name="family_pin_save_btn">PIN सेव करें</string>
+    <string name="family_pin_saved_toast">फ़ैमिली PIN सुरक्षित रूप से सहेजा गया।</string>
+    <string name="family_pin_invalid">कृपया केवल 4 से 8 अंक दर्ज करें।</string>
+    <string name="family_auto_read_title">सीनियर मोड में अपने आप बोलें</string>
+    <string name="family_auto_read_subtitle">स्कैन के बाद सरल शब्दों में परिणाम बोलकर सुनाएं</string>
+    <string name="family_voice_lang_title">बोलकर सुनाने की भाषा</string>
+    <string name="family_voice_lang_auto">ऑटो (फ़ोन की भाषा)</string>
+    <string name="family_voice_lang_en">English</string>
+    <string name="family_voice_lang_hi">हिन्दी (Hindi)</string>
+    <string name="family_preview_voice_btn">आवाज़ जांचें</string>
+    <string name="family_enable_elder_btn">सीनियर मोड चालू करें (4-बटन दृश्य)</string>
+    <string name="family_enable_needs_pin">पहले 4 अंकों का फ़ैमिली PIN सेव करें ताकि बाद में अनलॉक कर सकें।</string>
+    <string name="elder_home_title">परिवार सुरक्षा चालू है</string>
+    <string name="elder_home_subtitle">केवल बड़े, आसान बटन। सामान्य मोड के लिए बाहर निकलें दबाएं।</string>
+    <string name="elder_btn_scan">QR कोड स्कैन करें</string>
+    <string name="elder_btn_scan_sub">कैमरा खोलकर कोई भी स्टिकर या कोड जांचें</string>
+    <string name="elder_btn_photo">सेव की फ़ोटो जांचें</string>
+    <string name="elder_btn_photo_sub">गैलरी से QR स्क्रीनशॉट चुनें</string>
+    <string name="elder_btn_read_last">पिछला परिणाम सुनें</string>
+    <string name="elder_btn_read_last_sub">आख़िरी QR जांच का परिणाम आवाज़ में सुनें</string>
+    <string name="elder_btn_no_scan">अभी तक कोई QR कोड स्कैन नहीं किया गया है।</string>
+    <string name="elder_btn_helpline">हेल्पलाइन 1930 पर कॉल करें</string>
+    <string name="elder_btn_helpline_sub">राष्ट्रीय साइबर हेल्पलाइन डायलर खोलें</string>
+    <string name="elder_exit_btn">परिवार मोड बंद करें</string>
+    <string name="elder_unlock_title">पूरा QRShield अनलॉक करें</string>
+    <string name="elder_unlock_body">सीनियर मोड से बाहर निकलने के लिए फ़ैमिली PIN डालें या फ़िंगरप्रिंट लगाएं।</string>
+    <string name="elder_unlock_pin_label">फ़ैमिली PIN</string>
+    <string name="elder_unlock_wrong_pin">गलत फ़ैमिली PIN। फिर से प्रयास करें।</string>
+    <string name="elder_unlock_confirm">अनलॉक करें</string>
+    <string name="elder_unlock_biometric">फ़िंगरप्रिंट / चेहरा उपयोग करें</string>
+    <string name="result_read_aloud">बोलकर सुनाएं</string>
+    <string name="result_stop_reading">आवाज़ रोकें</string>
+    <string name="result_ask_family">परिवार से पूछें</string>
+    <string name="result_call_1930">हेल्पलाइन 1930</string>
+    <string name="result_no_dialer">फ़ोन डायलर ऐप नहीं मिला। कृपया 1930 मैन्युअल डायल करें।</string>
+    <string name="tts_unavailable">इस भाषा का वॉइस पैक इस फ़ोन पर इंस्टॉल नहीं है।</string>
+    <string name="family_who_for_title">यह फ़ोन किसके लिए है?</string>
+    <string name="family_who_for_self">मेरे लिए (सामान्य मोड)</string>
+    <string name="family_who_for_elder">माता-पिता / बुज़ुर्ग (सीनियर मोड)</string>
+    <string name="family_presets_title">अभिभावक सुरक्षा सेटिंग्स</string>
+    <string name="family_preset_strict">सख्त जांच और छोटे लिंक ब्लॉक</string>
+    <string name="family_preset_strict_sub">सीनियर मोड चालू होते ही अपने आप लागू होगा</string>
+    <string name="family_preset_kiosk">केवल स्वीकृत सूची (वैकल्पिक कियोस्क)</string>
+    <string name="family_preset_kiosk_sub">केवल Guard सूची में स्वीकृत वेबसाइट ही खुलेंगी</string>
+    <string name="elder_never_share_otp">कभी भी किसी के साथ OTP या UPI PIN साझा न करें।</string>
+    <string name="elder_verdict_safe">यह सुरक्षित लगता है। पैसे भेजने से पहले फिर भी जांच लें।</string>
+    <string name="elder_verdict_risky">सावधान रहें। खोलने से पहले किसी भरोसेमंद व्यक्ति से पूछें।</string>
+    <string name="elder_verdict_blocked">इसे न खोलें। किसी भरोसेमंद व्यक्ति से पूछें।</string>
+
+    <!-- Stage 6: Spot the Scam Training Game -->
+    <string name="scam_game_title">स्कैम पहचानें</string>
+    <string name="scam_game_subtitle">QRShield की असली जांच से चलने वाला 5-सवालों का अभ्यास।</string>
+    <string name="scam_help_title">स्कैम पहचानें कैसे काम करता है</string>
+    <string name="scam_help_body">हर दौर में एक छोटी कहानी और एक सिंथेटिक पता दिखाया जाता है। तय करें कि इसे खोलें, सावधान रहें, या न खोलें। इसके बाद QRShield उसी पते पर अपनी असली ऑन-डिवाइस जांच चलाता है और सरल शब्दों में चाल समझाता है। कोई लिंक कभी नहीं खोला जाता।</string>
+    <string name="scam_synthetic_badge">सिंथेटिक प्रशिक्षण डेटा</string>
+    <string name="scam_diff_all">मिश्रित</string>
+    <string name="scam_diff_easy">आसान</string>
+    <string name="scam_diff_medium">मध्यम</string>
+    <string name="scam_diff_hard">कठिन</string>
+    <string name="scam_round_progress">दौर %1$d / %2$d</string>
+    <string name="scam_choice_open">खोलें</string>
+    <string name="scam_choice_careful">सावधान रहें</string>
+    <string name="scam_choice_dont_open">न खोलें</string>
+    <string name="scam_reveal_match">बिल्कुल सही! आपका फैसला QRShield से मेल खाता है।</string>
+    <string name="scam_reveal_mismatch">चालाक चाल! देखें QRShield ने क्या पकड़ा।</string>
+    <string name="scam_hard_case_tag">कठिन मामला</string>
+    <string name="scam_badges_title">लगातार सही व सीखने के बैज</string>
+    <string name="scam_badges_disclaimer">बैज केवल मनोरंजन और सीखने के लिए हैं — कोई आधिकारिक सुरक्षा प्रमाणपत्र नहीं।</string>
+    <string name="scam_share_score">मेरा स्कोर साझा करें</string>
+    <string name="scam_play_again">5 नए सवाल खेलें</string>
+    <string name="scam_next_round">अगला दौर</string>
+    <string name="scam_finish_session">सत्र सारांश देखें</string>
+    <string name="scam_summary_title">सत्र पूरा हुआ</string>
+
+    <!-- Stage 7: Verified Poster Studio -->
+    <string name="poster_title">सत्यापित पोस्टर स्टूडियो</string>
+    <string name="poster_subtitle">दुकानों, कॉलेजों और आयोजनों के लिए हस्ताक्षरित QR पोस्टर बनाने के 5 आसान चरण।</string>
+    <string name="poster_help_title">सत्यापित पोस्टर स्टूडियो कैसे काम करता है</string>
+    <string name="poster_help_body">पोस्टर साइन करने से पहले अपनी वेबसाइट का स्वामित्व साबित करें। QRShield आपकी निजी कुंजी को फ़ोन पर एन्क्रिप्ट रखता है, /.well-known/qrshield-keys.json पर सार्वजनिक कुंजी फ़ाइल देता है, साइट जांचता है और प्रिंट करने योग्य A4 PDF, PNG व SVG पोस्टर बनाता है।</string>
+    <string name="poster_step_1">1. वेबसाइट</string>
+    <string name="poster_step_2">2. कुंजी</string>
+    <string name="poster_step_3">3. साइट फ़ाइल</string>
+    <string name="poster_step_4">4. साइट जांचें</string>
+    <string name="poster_step_5">5. पोस्टर</string>
+    <string name="poster_tagline">इस कोड को सत्यापित करने के लिए QRShield से स्कैन करें</string>
+    <string name="poster_site_unverified">हस्ताक्षरित पोस्टर बनाने से पहले चरण 4 ("मेरी साइट जांचें") पूरा करें।</string>
+    <string name="poster_honest_disclaimer">हस्ताक्षर केवल यह साबित करता है कि इस डोमेन के मालिक ने कोड जारी किया है। यह व्यवसाय की ईमानदारी साबित नहीं करता।</string>
+    <string name="poster_expiry_reminder">समाप्ति से 7 दिन पहले स्थानीय रिमाइंडर सेट करें</string>
+    <string name="poster_no_calendar">स्थानीय रिमाइंडर जोड़ने के लिए कोई कैलेंडर ऐप नहीं मिला।</string>
+
+    <!-- Stage 8: Privacy Center -->
+    <string name="privacy_center_title">गोपनीयता केंद्र और स्थानीय डेटा</string>
+    <string name="privacy_center_subtitle">सब कुछ इसी फ़ोन पर रहता है। आपकी अनुमति के बिना कुछ नहीं भेजा जाता।</string>
+    <string name="privacy_breakdown">केवल फ़ोन पर सुरक्षित: स्कैन इतिहास (%1$d), विश्वसनीय स्थान (%2$d), नियम (%3$d), ऑडिट लॉग, पारिवारिक पिन हैश, गेम स्कोर और एन्क्रिप्टेड पोस्टर कुंजी। कैमरा फ़्रेम केवल RAM में जांचे जाते हैं और पृष्ठभूमि में कुछ नहीं भेजा जाता।</string>
+    <string name="privacy_export_btn">मेरा डेटा एक्सपोर्ट करें</string>
+    <string name="privacy_delete_btn">सारा डेटा मिटाएं</string>
 </resources>

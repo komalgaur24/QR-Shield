@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.QRShieldRepository
@@ -43,10 +44,12 @@ import com.example.data.local.AuditVerificationResult
 import com.example.data.local.ScanEntity
 import com.example.detection.EvidenceFamily
 import com.example.detection.FamilyScore
+import com.example.detection.UserRole
 import com.example.detection.Verdict
 import com.example.ui.components.AtmosphericGridBackground
 import com.example.ui.components.FamilyRadarChart
 import com.example.ui.components.ShieldLatticeCanvas
+import com.example.ui.components.ShieldLatticeDivider
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.QRShieldColors
 
@@ -58,11 +61,13 @@ fun ThreatOpsScreen(
     auditVerification: AuditVerificationResult?,
     repository: QRShieldRepository,
     reducedMotion: Boolean,
+    role: UserRole = UserRole.USER,
     onVerifyChain: () -> Unit,
     onOpenScan: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = QRShieldColors.current
+    val isAdmin = role == UserRole.ADMIN
 
     val total = scans.size
     val blocked = scans.count { it.verdict == Verdict.HIGHLY_MALICIOUS.name }
@@ -105,12 +110,16 @@ fun ThreatOpsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Text(
-                text = "Threat Ops Console",
+                text = if (isAdmin) "Threat Ops Console" else "Protection Overview",
                 style = MaterialTheme.typography.headlineLarge,
                 color = colors.textPrimary,
             )
             Text(
-                text = "Real-time on-device posture, signed checkpoints & tamper-evident telemetry",
+                text = if (isAdmin) {
+                    "Admin diagnostics: 10-family signal profile, signed checkpoints & audit hash-chain"
+                } else {
+                    "Live on-device safety posture and blocked threats"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted,
             )
@@ -180,30 +189,37 @@ fun ThreatOpsScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Aggregate 10-Family Risk Radar
-            Surface(
-                color = colors.surface,
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, colors.border),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "Aggregate 10-Family Signal Profile",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FamilyRadarChart(
-                        familyScores = aggregateFamilies,
-                        accentColor = colors.accentPrimary,
-                    )
+            if (isAdmin) {
+                // Admin-Only: Aggregate 10-Family Risk Radar
+                Surface(
+                    color = colors.surface,
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, colors.border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("ops_admin_radar_card"),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = "Admin · Aggregate 10-Family Signal Profile",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FamilyRadarChart(
+                            familyScores = aggregateFamilies,
+                            accentColor = colors.accentPrimary,
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(14.dp))
+            } else {
+                ShieldLatticeDivider(accent = colors.accentPrimary)
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Tamper-Evident Audit Hash-Chain + Signed Checkpoints [27][28]
+            // Tamper-Evident Audit Integrity Card (HMAC block chain internals visible to Admin only)
             Surface(
                 color = colors.surface,
                 shape = MaterialTheme.shapes.medium,
@@ -225,12 +241,22 @@ fun ThreatOpsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = "Audit Chain & Signed Checkpoints ($checkpointCount)",
+                                    text = if (isAdmin) {
+                                        "Audit Chain & Signed Checkpoints ($checkpointCount)"
+                                    } else {
+                                        "Tamper-Protected History Shield"
+                                    },
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.textPrimary,
                                 )
                                 Text(
-                                    text = auditVerification?.message ?: "Verifying HMAC-SHA256 blocks & checkpoints...",
+                                    text = if (isAdmin) {
+                                        auditVerification?.message ?: "Verifying HMAC-SHA256 blocks & checkpoints..."
+                                    } else if (auditVerification?.isValid != false) {
+                                        "Device security history verified intact"
+                                    } else {
+                                        "Security history check flagged a change"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (auditVerification?.isValid != false) colors.safe else colors.malicious,
                                 )
@@ -244,12 +270,13 @@ fun ThreatOpsScreen(
                         }
                     }
 
-                    if (auditLogs.isNotEmpty()) {
+                    if (isAdmin && auditLogs.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                                .horizontalScroll(rememberScrollState())
+                                .testTag("ops_admin_audit_blocks"),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

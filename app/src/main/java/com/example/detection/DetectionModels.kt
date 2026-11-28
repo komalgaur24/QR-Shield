@@ -76,10 +76,11 @@ enum class UserRole(val label: String) {
 }
 
 enum class ScanSource(val label: String) {
-    CAMERA("Live Camera"),
-    GALLERY("Photo Picker"),
+    CAMERA("Camera"),
+    GALLERY("Gallery"),
     PASTE("Manual Input"),
-    SHARE_SHEET("Share Sheet"),
+    SHARE_SHEET("Shared"),
+    CLIPBOARD("Clipboard"),
     DEMO_LAB("Demo Lab"),
 }
 

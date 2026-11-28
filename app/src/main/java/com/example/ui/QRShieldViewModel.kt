@@ -2,11 +2,13 @@ package com.example.ui
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.DemoPayloadCase
 import com.example.data.OpenGateOutcome
 import com.example.data.PolicySimDiff
@@ -16,15 +18,28 @@ import com.example.data.local.AuditVerificationResult
 import com.example.data.local.ExportedReportFiles
 import com.example.data.local.ListEntryEntity
 import com.example.data.local.PreferencesRepository
+import com.example.data.local.PrivacyExportHelper
 import com.example.data.local.QRShieldDatabase
 import com.example.data.local.ReportGenerator
 import com.example.data.local.ScanEntity
+import com.example.data.local.TrustedSpotEntity
 import com.example.data.local.UserPreferences
 import com.example.data.local.VerdictHistoryEntity
+import com.example.detection.DecodedShareCandidate
+import com.example.detection.FamilyGuardHelper
+import com.example.detection.LiveXRayMetricsTracker
+import com.example.detection.LiveXRayTelemetry
 import com.example.detection.PolicySettings
+import com.example.detection.PosterKeyStoreManager
 import com.example.detection.QrAuthVerifier
-import com.example.detection.QrBitmapHelper
 import com.example.detection.ScanSource
+import com.example.detection.ScamQuizItem
+import com.example.detection.ShareIntakeHandler
+import com.example.detection.SiteVerificationOutcome
+import com.example.detection.SpotComparisonResult
+import com.example.detection.SpotMatchReason
+import com.example.detection.SpotTheScamEngine
+import com.example.detection.TrustedSpotMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +69,7 @@ class QRShieldViewModel(application: Application) : AndroidViewModel(application
         auditCheckpointDao = db.auditCheckpointDao(),
         verdictHistoryDao = db.verdictHistoryDao(),
         listEntryDao = db.listEntryDao(),
+        trustedSpotDao = db.trustedSpotDao(),
         preferencesRepository = prefsRepo,
     )
 
@@ -72,6 +88,15 @@ class QRShieldViewModel(application: Application) : AndroidViewModel(application
     val listEntries: StateFlow<List<ListEntryEntity>> = repository.listEntriesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val trustedSpots: StateFlow<List<TrustedSpotEntity>> = repository.trustedSpotsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _activeSpotForScan = MutableStateFlow<TrustedSpotEntity?>(null)
+    val activeSpotForScan: StateFlow<TrustedSpotEntity?> = _activeSpotForScan.asStateFlow()
+
+    private val _scanSpotComparisons = MutableStateFlow<Map<String, SpotComparisonResult>>(emptyMap())
+    val scanSpotComparisons: StateFlow<Map<String, SpotComparisonResult>> = _scanSpotComparisons.asStateFlow()
+
     private val _analysisProgress = MutableStateFlow(AnalysisProgressState())
     val analysisProgress: StateFlow<AnalysisProgressState> = _analysisProgress.asStateFlow()
 
@@ -84,11 +109,26 @@ class QRShieldViewModel(application: Application) : AndroidViewModel(application
     private val _policySimDiffs = MutableStateFlow<List<PolicySimDiff>>(emptyList())
     val policySimDiffs: StateFlow<List<PolicySimDiff>> = _policySimDiffs.asStateFlow()
 
+    private val xRayMetricsTracker = LiveXRayMetricsTracker()
+    private val _xRayTelemetry = MutableStateFlow(LiveXRayTelemetry())
+    val xRayTelemetry: StateFlow<LiveXRayTelemetry> = _xRayTelemetry.asStateFlow()
+
+    private val _pendingShareBatch = MutableStateFlow<Pair<List<DecodedShareCandidate>, List<String>>?>(null)
+    val pendingShareBatch: StateFlow<Pair<List<DecodedShareCandidate>, List<String>>?> = _pendingShareBatch.asStateFlow()
+
     private val _navigateToScanId = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val navigateToScanId = _navigateToScanId.asSharedFlow()
 
     private val _toastMessage = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val toastMessage = _toastMessage.asSharedFlow()
+
+    val scamQuizItems: List<ScamQuizItem> by lazy {
+        runCatching { SpotTheScamEngine.loadDataset(getApplication()).items }.getOrDefault(emptyList())
+    }
+
+    val posterKeyManager: PosterKeyStoreManager by lazy {
+        PosterKeyStoreManager(getApplication())
+    }
 
     private var isBusyAnalyzing = false
 
@@ -116,6 +156,91 @@ class QRShieldViewModel(application: Application) : AndroidViewModel(application
 
     fun setHapticsEnabled(enabled: Boolean) {
         viewModelScope.launch { prefsRepo.setHapticsEnabled(enabled) }
+    }
+
+    fun saveElderPin(pin: String) {
+        if (!FamilyGuardHelper.isValidPinFormat(pin)) {
+            _toastMessage.tryEmit(getApplication<Application>().getString(R.string.family_pin_invalid))
+            return
+        }
+        val salt = FamilyGuardHelper.generateSaltHex()
+        val hash = FamilyGuardHelper.hashPin(pin, salt)
+        viewModelScope.launch {
+            prefsRepo.setElderPin(hash, salt)
+            _toastMessage.tryEmit(getApplication<Application>().getString(R.string.family_pin_saved_toast))
+        }
+    }
+
+    fun verifyElderPin(pin: String): Boolean {
+        val prefs = preferences.value
+        return FamilyGuardHelper.verifyPin(pin, prefs.elderPinSalt, prefs.elderPinHash)
+    }
+
+    fun setElderModeEnabled(enabled: Boolean, kioskAllowlistOnly: Boolean? = null) {
+        viewModelScope.launch {
+            prefsRepo.setElderModeEnabled(enabled)
+            if (enabled) {
+                val currentPolicy = preferences.value.policy
+                prefsRepo.updatePolicy(
+                    currentPolicy.copy(
+                        strictMode = true,
+                        blockShorteners = true,
+                        kioskAllowlistOnly = kioskAllowlistOnly ?: currentPolicy.kioskAllowlistOnly,
+                    )
+                )
+            }
+        }
+    }
+
+    fun setGuardianKioskPreset(enabled: Boolean) {
+        viewModelScope.launch {
+            val currentPolicy = preferences.value.policy
+            prefsRepo.updatePolicy(currentPolicy.copy(kioskAllowlistOnly = enabled))
+        }
+    }
+
+    fun setElderAutoReadAloud(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setElderAutoReadAloud(enabled)
+        }
+    }
+
+    fun setVoiceLanguageCode(code: String) {
+        viewModelScope.launch {
+            prefsRepo.setVoiceLanguageCode(code)
+        }
+    }
+
+    fun recordScamRoundResult(
+        isCorrect: Boolean,
+        spottedLookalike: Boolean,
+        spottedAtTrick: Boolean,
+        solvedHardCase: Boolean,
+        sessionCompleted: Boolean,
+    ) {
+        viewModelScope.launch {
+            prefsRepo.recordScamGameRound(
+                isCorrect = isCorrect,
+                spottedLookalike = spottedLookalike,
+                spottedAtTrick = spottedAtTrick,
+                solvedHardCase = solvedHardCase,
+                sessionCompleted = sessionCompleted,
+            )
+        }
+    }
+
+    fun recordXRayFrame(
+        durationMs: Long,
+        timestampMs: Long,
+        decodedCount: Int,
+        passSummary: String,
+    ) {
+        _xRayTelemetry.value = xRayMetricsTracker.recordFrame(
+            durationMs = durationMs,
+            timestampMs = timestampMs,
+            decodedCount = decodedCount,
+            passSummary = passSummary,
+        )
     }
 
     fun updatePolicy(policy: PolicySettings) {
@@ -170,6 +295,7 @@ class QRShieldViewModel(application: Application) : AndroidViewModel(application
                     devicePostureRisky = postureRisky,
                     devicePostureReason = postureReason,
                 )
+                evaluateSpotForScan(saved)
                 refreshAuditVerification()
                 _analysisProgress.value = AnalysisProgressState(false, 0, "")
                 _navigateToScanId.tryEmit(saved.scanId)
@@ -194,26 +320,90 @@ class QRShieldViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun analyzePickedImageUri(context: Context, uri: Uri, userReportedSticker: Boolean) {
-        if (isBusyAnalyzing) return
+        analyzePickedImageUris(context, listOf(uri), userReportedSticker)
+    }
+
+    fun analyzePickedImageUris(context: Context, uris: List<Uri>, userReportedSticker: Boolean) {
+        if (isBusyAnalyzing || uris.isEmpty()) return
         viewModelScope.launch {
-            _analysisProgress.value = AnalysisProgressState(true, 1, "Decoding QR from image (ML Kit + ZXing)...")
-            val decoded = QrBitmapHelper.decodeFromUri(context, uri)
-            if (decoded.payloads.isEmpty()) {
-                _analysisProgress.value = AnalysisProgressState(false, 0, "")
-                _toastMessage.tryEmit("No QR code found in the selected image.")
-            } else {
-                _analysisProgress.value = AnalysisProgressState(false, 0, "")
-                if (decoded.payloads.size > 1) {
-                    _toastMessage.tryEmit("Warning: ${decoded.payloads.size} QR codes detected in image (${decoded.decoderUsed})")
-                }
-                analyzePayload(
-                    rawPayload = decoded.payloads.first(),
-                    source = ScanSource.GALLERY,
-                    detectedCodeCount = decoded.payloads.size,
-                    userReportedSticker = userReportedSticker,
-                    isDemo = false,
-                )
-            }
+            _analysisProgress.value = AnalysisProgressState(true, 1, "Decoding QR from image(s) (Multi-Pass ML Kit + ZXing)...")
+            val currentList = listEntries.value
+            val outcome = ShareIntakeHandler.decodeImageBatch(
+                context = context,
+                uris = uris,
+                source = ScanSource.GALLERY,
+                policy = preferences.value.policy,
+                allowlistPatterns = currentList.filter { it.listType == "ALLOW" }.map { it.pattern },
+                blocklistPatterns = currentList.filter { it.listType == "BLOCK" }.map { it.pattern },
+            )
+            _analysisProgress.value = AnalysisProgressState(false, 0, "")
+            processShareOutcome(outcome, userReportedSticker)
+        }
+    }
+
+    fun handleIncomingShareIntent(context: Context, intent: Intent) {
+        viewModelScope.launch {
+            _analysisProgress.value = AnalysisProgressState(true, 1, "Inspecting shared content safely...")
+            val currentList = listEntries.value
+            val outcome = ShareIntakeHandler.handleIncomingShareIntent(
+                context = context,
+                intent = intent,
+                policy = preferences.value.policy,
+                allowlistPatterns = currentList.filter { it.listType == "ALLOW" }.map { it.pattern },
+                blocklistPatterns = currentList.filter { it.listType == "BLOCK" }.map { it.pattern },
+            )
+            _analysisProgress.value = AnalysisProgressState(false, 0, "")
+            processShareOutcome(outcome, userReportedSticker = false)
+        }
+    }
+
+    fun inspectClipboardOnUserTap(context: Context) {
+        val (text, error) = ShareIntakeHandler.readClipboardOnUserTap(context)
+        when {
+            error != null -> _toastMessage.tryEmit(context.getString(R.string.clipboard_read_denied))
+            text.isNullOrBlank() -> _toastMessage.tryEmit(context.getString(R.string.clipboard_empty_toast))
+            else -> analyzePayload(
+                rawPayload = text,
+                source = ScanSource.CLIPBOARD,
+                detectedCodeCount = 1,
+                userReportedSticker = false,
+                isDemo = false,
+            )
+        }
+    }
+
+    fun selectShareCandidate(candidate: DecodedShareCandidate) {
+        _pendingShareBatch.value = null
+        analyzePayload(
+            rawPayload = candidate.rawPayload,
+            source = candidate.source,
+            detectedCodeCount = candidate.detectedCountInSource,
+            userReportedSticker = candidate.detectedCountInSource > 1,
+            isDemo = false,
+        )
+    }
+
+    fun dismissPendingShareBatch() {
+        _pendingShareBatch.value = null
+    }
+
+    private fun processShareOutcome(outcome: com.example.detection.ShareIntakeOutcome, userReportedSticker: Boolean) {
+        if (outcome.candidates.isEmpty()) {
+            _toastMessage.tryEmit(outcome.errorMessage ?: "No QR code found in the selected image.")
+            return
+        }
+        if (outcome.candidates.size == 1) {
+            val single = outcome.candidates.first()
+            outcome.notices.firstOrNull()?.let { _toastMessage.tryEmit(it) }
+            analyzePayload(
+                rawPayload = single.rawPayload,
+                source = single.source,
+                detectedCodeCount = single.detectedCountInSource,
+                userReportedSticker = userReportedSticker,
+                isDemo = false,
+            )
+        } else {
+            _pendingShareBatch.value = outcome.candidates to outcome.notices
         }
     }
 
@@ -282,11 +472,104 @@ class QRShieldViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun selectActiveSpotForScan(spot: TrustedSpotEntity?) {
+        _activeSpotForScan.value = spot
+    }
+
+    fun saveTrustedSpot(
+        scan: ScanEntity,
+        name: String,
+        coarseLat: Double?,
+        coarseLon: Double?,
+    ) {
+        viewModelScope.launch {
+            val savedSpot = repository.saveTrustedSpot(scan, name, coarseLat, coarseLon)
+            val comp = TrustedSpotMatcher.compareScanAgainstSpot(
+                scan = scan,
+                spot = savedSpot,
+                matchReason = SpotMatchReason.USER_SELECTED,
+            )
+            _scanSpotComparisons.value = _scanSpotComparisons.value + (scan.scanId to comp)
+            refreshAuditVerification()
+            _toastMessage.tryEmit("Trusted spot \"${savedSpot.name}\" saved on device.")
+        }
+    }
+
+    fun deleteTrustedSpot(spot: TrustedSpotEntity) {
+        viewModelScope.launch {
+            if (_activeSpotForScan.value?.spotId == spot.spotId) {
+                _activeSpotForScan.value = null
+            }
+            repository.deleteTrustedSpot(spot.spotId, spot.name)
+            refreshAuditVerification()
+            _toastMessage.tryEmit("Deleted trusted spot \"${spot.name}\".")
+        }
+    }
+
+    fun compareScanWithSpot(scan: ScanEntity, spot: TrustedSpotEntity) {
+        val comp = TrustedSpotMatcher.compareScanAgainstSpot(
+            scan = scan,
+            spot = spot,
+            matchReason = SpotMatchReason.USER_SELECTED,
+        )
+        _scanSpotComparisons.value = _scanSpotComparisons.value + (scan.scanId to comp)
+    }
+
+    private suspend fun evaluateSpotForScan(saved: ScanEntity) {
+        val manualSpot = _activeSpotForScan.value
+        if (manualSpot != null) {
+            _activeSpotForScan.value = null
+            val comp = TrustedSpotMatcher.compareScanAgainstSpot(
+                scan = saved,
+                spot = manualSpot,
+                matchReason = SpotMatchReason.USER_SELECTED,
+            )
+            _scanSpotComparisons.value = _scanSpotComparisons.value + (saved.scanId to comp)
+            return
+        }
+        val coords = TrustedSpotMatcher.readCoarseLocationRounded(getApplication()) ?: return
+        val spots = repository.getAllTrustedSpots()
+        val nearest = TrustedSpotMatcher.findNearestSpot(spots, coords.first, coords.second) ?: return
+        val comp = TrustedSpotMatcher.compareScanAgainstSpot(
+            scan = saved,
+            spot = nearest.first,
+            matchReason = SpotMatchReason.NEARBY_COARSE_LOCATION,
+            distanceMeters = nearest.second,
+        )
+        _scanSpotComparisons.value = _scanSpotComparisons.value + (saved.scanId to comp)
+    }
+
+    suspend fun verifyPosterSite(domain: String): SiteVerificationOutcome = withContext(Dispatchers.IO) {
+        posterKeyManager.verifySiteWellKnown(domain)
+    }
+
+    fun exportAllPrivacyData(context: Context, onReady: (Uri) -> Unit) {
+        viewModelScope.launch {
+            val uri = withContext(Dispatchers.IO) {
+                PrivacyExportHelper.exportAllUserData(
+                    context = context,
+                    preferences = preferences.value,
+                    scans = scans.value,
+                    spots = trustedSpots.value,
+                    lists = listEntries.value,
+                    auditEntries = auditLogs.value,
+                ).second
+            }
+            onReady(uri)
+        }
+    }
+
     fun deleteAllData() {
         viewModelScope.launch {
+            _activeSpotForScan.value = null
+            _scanSpotComparisons.value = emptyMap()
+            withContext(Dispatchers.IO) {
+                posterKeyManager.clearAllVault()
+            }
+            prefsRepo.clearAllPrivacySensitivePrefs()
             repository.deleteAllUserData()
             refreshAuditVerification()
-            _toastMessage.tryEmit("All local scans purged; fresh audit chain started.")
+            _toastMessage.tryEmit("All local scans, spots, PINs & poster keys purged; fresh audit chain started.")
         }
     }
 

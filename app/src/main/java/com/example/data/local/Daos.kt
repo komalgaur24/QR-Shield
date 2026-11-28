@@ -110,3 +110,21 @@ interface ListEntryDao {
     @Query("DELETE FROM list_entries WHERE id = :id")
     suspend fun deleteEntry(id: Long)
 }
+
+@Dao
+interface TrustedSpotDao {
+    @Query("SELECT * FROM trusted_spots ORDER BY createdAtMillis DESC")
+    fun observeAllSpots(): Flow<List<TrustedSpotEntity>>
+
+    @Query("SELECT * FROM trusted_spots ORDER BY createdAtMillis DESC")
+    suspend fun getAllSpots(): List<TrustedSpotEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSpot(spot: TrustedSpotEntity)
+
+    @Query("DELETE FROM trusted_spots WHERE spotId = :spotId")
+    suspend fun deleteSpot(spotId: String)
+
+    @Query("DELETE FROM trusted_spots")
+    suspend fun clearAllSpots()
+}

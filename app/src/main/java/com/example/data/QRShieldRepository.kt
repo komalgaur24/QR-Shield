@@ -11,6 +11,8 @@ import com.example.data.local.ListEntryEntity
 import com.example.data.local.PreferencesRepository
 import com.example.data.local.ScanDao
 import com.example.data.local.ScanEntity
+import com.example.data.local.TrustedSpotDao
+import com.example.data.local.TrustedSpotEntity
 import com.example.data.local.UserPreferences
 import com.example.data.local.VerdictHistoryDao
 import com.example.data.local.VerdictHistoryEntity
@@ -34,6 +36,7 @@ import com.example.detection.ScanAnalysisResult
 import com.example.detection.ScanSource
 import com.example.detection.Severity
 import com.example.detection.ToctouGate
+import com.example.detection.TrustedSpotMatcher
 import com.example.detection.Verdict
 import com.example.network.HttpFetchConfig
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +45,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.UUID
 import kotlin.math.max
 
 data class PolicySimDiff(
@@ -66,6 +70,7 @@ class QRShieldRepository(
     private val auditCheckpointDao: AuditCheckpointDao,
     private val verdictHistoryDao: VerdictHistoryDao,
     private val listEntryDao: ListEntryDao,
+    private val trustedSpotDao: TrustedSpotDao,
     val preferencesRepository: PreferencesRepository,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -74,6 +79,7 @@ class QRShieldRepository(
     val auditLogsFlow: Flow<List<AuditEntryEntity>> = auditDao.observeAuditLogsDesc()
     val checkpointCountFlow: Flow<Int> = auditCheckpointDao.observeCheckpointCount()
     val listEntriesFlow: Flow<List<ListEntryEntity>> = listEntryDao.observeAllEntries()
+    val trustedSpotsFlow: Flow<List<TrustedSpotEntity>> = trustedSpotDao.observeAllSpots()
     val preferencesFlow: Flow<UserPreferences> = preferencesRepository.preferencesFlow
 
     fun observeScan(scanId: String): Flow<ScanEntity?> = scanDao.observeScanById(scanId)
@@ -439,16 +445,59 @@ class QRShieldRepository(
         }
     }
 
+    suspend fun saveTrustedSpot(
+        scan: ScanEntity,
+        name: String,
+        coarseLat: Double?,
+        coarseLon: Double?,
+    ): TrustedSpotEntity {
+        val prefs = preferencesFlow.first()
+        val domainKey = TrustedSpotMatcher.extractDomainKey(scan)
+        val fingerprint = TrustedSpotMatcher.computeAddressFingerprint(scan)
+        val spot = TrustedSpotEntity(
+            spotId = UUID.randomUUID().toString(),
+            name = name.trim(),
+            registrableDomain = domainKey,
+            addressFingerprint = fingerprint,
+            expectedDisplay = scan.defangedDisplay,
+            coarseLat = coarseLat?.let { TrustedSpotMatcher.roundTo100Meters(it) },
+            coarseLon = coarseLon?.let { TrustedSpotMatcher.roundTo100Meters(it) },
+            createdAtMillis = System.currentTimeMillis(),
+        )
+        trustedSpotDao.insertSpot(spot)
+        appendAuditEntry(
+            actorRole = prefs.policy.role,
+            action = "TRUSTED_SPOT_SAVED",
+            targetObject = spot.spotId.take(12),
+            details = "name=${spot.name} domain=${spot.registrableDomain} hasArea=${spot.coarseLat != null}",
+        )
+        return spot
+    }
+
+    suspend fun deleteTrustedSpot(spotId: String, spotName: String) {
+        val prefs = preferencesFlow.first()
+        trustedSpotDao.deleteSpot(spotId)
+        appendAuditEntry(
+            actorRole = prefs.policy.role,
+            action = "TRUSTED_SPOT_DELETED",
+            targetObject = spotId.take(12),
+            details = "Deleted trusted spot: $spotName",
+        )
+    }
+
+    suspend fun getAllTrustedSpots(): List<TrustedSpotEntity> = trustedSpotDao.getAllSpots()
+
     suspend fun deleteAllUserData() {
         scanDao.clearAllScans()
         verdictHistoryDao.clearAllHistory()
+        trustedSpotDao.clearAllSpots()
         auditDao.clearAuditLogs()
         auditCheckpointDao.clearCheckpoints()
         appendAuditEntry(
             actorRole = "USER",
             action = "DATA_PURGE",
             targetObject = "local_db",
-            details = "All scan history & checkpoints purged; fresh genesis chain initialized",
+            details = "All scan history, trusted spots & checkpoints purged; fresh genesis chain initialized",
         )
     }
 

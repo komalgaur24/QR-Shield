@@ -8,6 +8,7 @@
     <string name="nav_scan">Scan</string>
     <string name="nav_ops">Threat Ops</string>
     <string name="nav_history">History</string>
+    <string name="nav_toolkit">Toolkit</string>
     <string name="nav_guard">Guard</string>
     <string name="tagline">SCAN. DON\'T TRUST.</string>
     <string name="subtitle">Stop QR phishing before the tap</string>
@@ -21,4 +22,267 @@
     <string name="demo_data_badge">DEMO DATA</string>
     <string name="feed_lag_note">Absence from threat feeds never guarantees safety [7][24].</string>
     <string name="rechecking_open_gate">Re-checking destination before opening (N13)…</string>
+
+    <!-- Scan Sources -->
+    <string name="source_badge_prefix">Source: %1$s</string>
+    <string name="source_camera">Camera</string>
+    <string name="source_gallery">Gallery</string>
+    <string name="source_shared">Shared</string>
+    <string name="source_clipboard">Clipboard</string>
+    <string name="source_manual">Manual Input</string>
+    <string name="source_demo">Demo Lab</string>
+
+    <!-- Help & Shared UI -->
+    <string name="help_chip_label">?</string>
+    <string name="help_chip_cd">Help: How this screen works</string>
+    <string name="action_close">Close</string>
+
+    <!-- Toolkit Tab -->
+    <string name="toolkit_title">Security Toolkit</string>
+    <string name="toolkit_subtitle">Six on-device tools to catch fake, swapped, or hidden QR threats</string>
+    <string name="toolkit_help_title">About Security Toolkit</string>
+    <string name="toolkit_help_body">Toolkit brings together QRShield\'s everyday safety tools. Everything runs on your phone first—no links are opened automatically and nothing is uploaded without you pressing send. Tap any tile to see what it checks or launch it.</string>
+    <string name="toolkit_decoder_title">Shared Multi-Pass QR Decoder</string>
+    <string name="toolkit_decoder_body">Active on Camera, Gallery, and Shared images: tries Original, Contrast-Enhanced, Downscaled/Upscaled, Rotated, and Inverted passes with ML Kit + ZXing fallback (capped at 8 codes per frame).</string>
+    <string name="toolkit_stage_ready">Active</string>
+    <string name="toolkit_stage_next">Next Build Stage</string>
+    <string name="toolkit_open_scanner">Go to Scan Tab</string>
+    <string name="toolkit_open_guard">Go to Guard Tab</string>
+
+    <!-- 6 Toolkit Tiles -->
+    <string name="tile_xray_title">Live X-Ray Scan</string>
+    <string name="tile_xray_desc">See safety badges over all QR codes in camera view</string>
+    <string name="tile_xray_cd">Live X-Ray Scan: See safety badges over all QR codes in camera view</string>
+
+    <string name="tile_spots_title">Trusted Spots</string>
+    <string name="tile_spots_desc">Save places and get warned if a QR sticker changes</string>
+    <string name="tile_spots_cd">Trusted Spots: Save places and get warned if a QR sticker changes</string>
+
+    <string name="tile_share_title">Share-to-Check</string>
+    <string name="tile_share_desc">Inspect shared photos, messages, gallery &amp; clipboard</string>
+    <string name="tile_share_cd">Share-to-Check: Inspect shared photos, messages, gallery and clipboard</string>
+
+    <string name="tile_scam_game_title">Spot the Scam</string>
+    <string name="tile_scam_game_desc">5-round training game with real engine clues</string>
+    <string name="tile_scam_game_cd">Spot the Scam: 5-round training game with real engine clues</string>
+
+    <string name="tile_family_title">Family Guard</string>
+    <string name="tile_family_desc">Simple Elder Mode with PIN lock and read aloud</string>
+    <string name="tile_family_cd">Family Guard: Simple Elder Mode with PIN lock and read aloud</string>
+
+    <string name="tile_poster_title">Verified Poster Studio</string>
+    <string name="tile_poster_desc">Sign QR codes for your own site &amp; print posters</string>
+    <string name="tile_poster_cd">Verified Poster Studio: Sign QR codes for your own site and print posters</string>
+
+    <!-- Feature 1: Live X-Ray Scan -->
+    <string name="xray_toggle_label">X-Ray</string>
+    <string name="xray_toggle_cd">Toggle Live X-Ray multi-QR overlay</string>
+    <string name="xray_overlap_banner">Several codes here, one may be a sticker.</string>
+    <string name="xray_multi_spaced_hint">%1$d QR codes · Tap any badge</string>
+    <string name="xray_single_hint">1 QR ready · Tap badge to inspect</string>
+    <string name="xray_idle_hint">Point at QR codes · Tap any badge · Never auto-opens</string>
+    <string name="xray_cap_truncated">Showing first %1$d of %2$d+ codes</string>
+    <string name="xray_help_title">How Live X-Ray Scan Works</string>
+    <string name="xray_help_body">Live X-Ray checks every QR code in camera view at once on your phone—without opening any link or sending data online. Green means no known red flags, Amber means check carefully, and Red means blocked or high risk. Tap any floating badge to see the full report.</string>
+    <string name="xray_badge_cd">%1$s: %2$s. Double-tap to open full report.</string>
+
+    <!-- 3-word Live X-Ray Reasons -->
+    <string name="xray_reason_blocked_rule">Blocked by rule</string>
+    <string name="xray_reason_dangerous_link">Dangerous link</string>
+    <string name="xray_reason_app_download">App download</string>
+    <string name="xray_reason_lookalike_letters">Look-alike letters</string>
+    <string name="xray_reason_brand_spoof">Brand look-alike</string>
+    <string name="xray_reason_short_link">Short link</string>
+    <string name="xray_reason_unencrypted">Unencrypted link</string>
+    <string name="xray_reason_open_wifi">Open Wi-Fi</string>
+    <string name="xray_reason_payment_qr">Payment request</string>
+    <string name="xray_reason_secret_leak">Secret link</string>
+    <string name="xray_reason_multiple_codes">Sticker risk</string>
+    <string name="xray_reason_signed_qr">Signed QR</string>
+    <string name="xray_reason_trusted_list">Trusted list</string>
+    <string name="xray_reason_looks_fine">Looks fine</string>
+    <string name="xray_reason_check_carefully">Check carefully</string>
+    <string name="xray_reason_high_risk">High risk link</string>
+
+    <!-- Guard Live X-Ray Telemetry -->
+    <string name="xray_telemetry_title">Live X-Ray Frame Timing (This Phone)</string>
+    <string name="xray_telemetry_subtitle">Measured live on your camera frames · Never simulated</string>
+    <string name="xray_telemetry_unmeasured">Not measured yet — point the camera at a QR code in the Scan tab to measure real frame timing on this phone.</string>
+    <string name="xray_telemetry_median">Median frame</string>
+    <string name="xray_telemetry_p95">95th pct frame</string>
+    <string name="xray_telemetry_fps">Live FPS</string>
+    <string name="xray_telemetry_samples">%1$d frames measured · Last pass: %2$s</string>
+
+    <!-- Feature 3: Share-to-Check & Explicit Clipboard -->
+    <string name="action_check_clipboard">Check Clipboard</string>
+    <string name="clipboard_empty_toast">Clipboard is empty — copy a link or QR text first.</string>
+    <string name="clipboard_read_denied">Could not read clipboard right now. Tap Paste URL to enter text manually.</string>
+    <string name="share_sheet_title">Share-to-Check Hub</string>
+    <string name="share_sheet_subtitle">Inspect links or QR photos shared from any app—without opening links or uploading files.</string>
+    <string name="share_help_title">How Share-to-Check Works</string>
+    <string name="share_help_body">Share any photo, screenshot, or link from WhatsApp, Messages, or Photos directly to QRShield, or tap Pick Photos / Check Clipboard here. QRShield tries our multi-pass decoder locally (up to 8 images or 8 codes per batch, 16 MB max per image) and never reads the clipboard in the background.</string>
+    <string name="share_pick_photos">Pick Image(s) from Gallery</string>
+    <string name="share_paste_manual">Paste URL or Text</string>
+    <string name="share_multi_title">QR Codes Found (%1$d)</string>
+    <string name="share_multi_subtitle">Select any decoded QR code below to inspect its full verdict. Nothing opens automatically.</string>
+    <string name="share_error_empty">Nothing usable was found in the shared item.</string>
+    <string name="share_error_no_qr">No QR code could be decoded from the shared image(s).</string>
+    <string name="share_error_too_large">Skipped an image over the 16 MB safety limit.</string>
+
+    <!-- Backend Mathematical Score Formulation Card -->
+    <string name="formula_title">Score Math · Noisy-OR Fusion</string>
+    <string name="formula_subtitle">Exact step-by-step on-device calculation behind %1$d/100</string>
+    <string name="formula_toggle_show">Show Step-by-Step Math</string>
+    <string name="formula_toggle_hide">Hide Step-by-Step Math</string>
+    <string name="formula_help_title">How the Risk Score Is Calculated</string>
+    <string name="formula_help_body">Each active rule produces a signal score s and confidence k. Signals inside each risk family combine using Noisy-OR: P(family) = 1 - product(1 - s*k), so multiple weak clues compound without double-counting disabled checks. Families then fuse as 0.48 * WeightedMean + 0.52 * MaxFamily + CorroborationBoost, plus hard rules or verified allowlist/QR-Auth adjustments.</string>
+
+    <!-- Guard N12 Verify -->
+    <string name="guard_verify_qr">Verify Signed QR</string>
+
+    <!-- Stage 4: Trusted Spots & Swap Alarm -->
+    <string name="spots_screen_title">Trusted Spots</string>
+    <string name="spots_screen_subtitle">Save known physical QR locations on your phone to catch pasted sticker swaps.</string>
+    <string name="spots_help_title">How Trusted Spots Work</string>
+    <string name="spots_help_body">Save a trusted spot after scanning a genuine code (like your canteen menu or metro gate). QRShield stores only the website domain and an address fingerprint on this phone—and optional ~100 m coarse area if you allow it. Later, if a scanned code at that spot goes to a different domain, QRShield triggers a full-screen Possible swapped sticker alert.</string>
+    <string name="spots_empty_title">No Trusted Spots saved yet</string>
+    <string name="spots_empty_body">Scan a genuine physical QR code, then tap \"Save this spot\" on the result screen to protect that location.</string>
+    <string name="spots_location_status_on">Coarse location (~100 m) enabled for nearby detection</string>
+    <string name="spots_location_status_off">Coarse location optional — pick any spot manually anytime</string>
+    <string name="spots_enable_location_btn">Enable ~100 m Location</string>
+    <string name="spots_scan_spot_btn">Check Now</string>
+    <string name="spots_delete_cd">Delete trusted spot %1$s</string>
+    <string name="spots_domain_label">Domain: %1$s</string>
+    <string name="spots_fingerprint_label">Fingerprint: %1$s</string>
+    <string name="spots_area_attached">~100 m area saved (%1$s, %2$s)</string>
+    <string name="spots_area_none">No location attached</string>
+    <string name="spots_save_button">Save this spot</string>
+    <string name="spots_save_title">Save Trusted Spot</string>
+    <string name="spots_save_name_label">Spot name</string>
+    <string name="spots_save_name_hint">e.g. College canteen menu</string>
+    <string name="spots_save_attach_location">Attach coarse area (~100 m, optional)</string>
+    <string name="spots_save_location_hint">Rounded to ~100 m and kept strictly on this phone.</string>
+    <string name="spots_save_location_denied">Location skipped — you can still pick this spot anytime.</string>
+    <string name="spots_confirm_save">Save Spot</string>
+    <string name="spots_check_against">Check against spot</string>
+    <string name="spots_pick_title">Compare with Saved Spot</string>
+    <string name="spots_active_chip">Spot: %1$s</string>
+    <string name="spots_matches_badge">Matches this spot</string>
+    <string name="spots_matches_detail">Same website domain as \"%1$s\" (%2$s).</string>
+    <string name="spots_exact_match_note">Exact address fingerprint also matches.</string>
+    <string name="spots_path_changed_note">Same domain, but full link path changed — check details carefully.</string>
+    <string name="spots_swap_alert_title">Possible swapped sticker!</string>
+    <string name="spots_swap_alert_subtitle">This QR code points to a DIFFERENT domain than your saved spot \"%1$s\". Someone may have pasted a fake sticker over the real code.</string>
+    <string name="spots_swap_expected">Expected Spot</string>
+    <string name="spots_swap_found">Found in Scan</string>
+    <string name="spots_swap_report_btn">Report this spot</string>
+    <string name="spots_swap_reported">Reported</string>
+    <string name="spots_swap_do_not_open">Do not open</string>
+    <string name="spots_swap_inspect_anyway">Review technical details</string>
+
+    <!-- Stage 5: Family Guard & Read-Aloud -->
+    <string name="family_screen_title">Family Guard</string>
+    <string name="family_screen_subtitle">Simple 4-button Elder Mode with voice readout, Ask Family, and 1930 helpline.</string>
+    <string name="family_help_title">How Family Guard Works</string>
+    <string name="family_help_body">Set a 4-digit Family PIN, then turn on Elder Mode to switch the phone to a calm, big-button screen with four safe choices: Scan a QR Code, Check Saved Photo, Read Last Result aloud, or Call 1930 Cyber Helpline. Exiting Elder Mode requires the Family PIN or device fingerprint. Nothing is ever sent automatically.</string>
+    <string name="family_pin_card_title">Family PIN Lock</string>
+    <string name="family_pin_status_set">Family PIN lock is active on this device.</string>
+    <string name="family_pin_status_unset">Set a 4 to 8 digit PIN before turning on Elder Mode.</string>
+    <string name="family_pin_input_label">New PIN (4–8 digits)</string>
+    <string name="family_pin_save_btn">Save PIN</string>
+    <string name="family_pin_saved_toast">Family PIN updated securely.</string>
+    <string name="family_pin_invalid">Enter 4 to 8 digits only.</string>
+    <string name="family_auto_read_title">Auto Read-Aloud in Elder Mode</string>
+    <string name="family_auto_read_subtitle">Automatically speak verdicts in plain words after a scan</string>
+    <string name="family_voice_lang_title">Read-Aloud Voice Language</string>
+    <string name="family_voice_lang_auto">Auto (Phone Language)</string>
+    <string name="family_voice_lang_en">English</string>
+    <string name="family_voice_lang_hi">हिन्दी (Hindi)</string>
+    <string name="family_preview_voice_btn">Test Voice Readout</string>
+    <string name="family_enable_elder_btn">Turn On Elder Mode (4-Button View)</string>
+    <string name="family_enable_needs_pin">Save a 4-digit Family PIN first so you can unlock Elder Mode later.</string>
+    <string name="elder_home_title">Family Guard Active</string>
+    <string name="elder_home_subtitle">Big, safe buttons only. Tap Exit to leave with PIN or fingerprint.</string>
+    <string name="elder_btn_scan">Scan a QR Code</string>
+    <string name="elder_btn_scan_sub">Open camera to check any sticker or sign</string>
+    <string name="elder_btn_photo">Check Saved Photo</string>
+    <string name="elder_btn_photo_sub">Pick a QR screenshot from gallery</string>
+    <string name="elder_btn_read_last">Read Last Result</string>
+    <string name="elder_btn_read_last_sub">Hear the latest QR safety result aloud</string>
+    <string name="elder_btn_no_scan">You have not scanned any QR code yet.</string>
+    <string name="elder_btn_helpline">Call Helpline 1930</string>
+    <string name="elder_btn_helpline_sub">Open phone dialler for National Cyber Helpline</string>
+    <string name="elder_exit_btn">Exit Family Mode</string>
+    <string name="elder_unlock_title">Unlock Full QRShield</string>
+    <string name="elder_unlock_body">Enter the Family PIN or verify with fingerprint to leave Elder Mode.</string>
+    <string name="elder_unlock_pin_label">Family PIN</string>
+    <string name="elder_unlock_wrong_pin">Incorrect Family PIN. Try again.</string>
+    <string name="elder_unlock_confirm">Unlock</string>
+    <string name="elder_unlock_biometric">Use Fingerprint / Face</string>
+    <string name="result_read_aloud">Read Aloud</string>
+    <string name="result_stop_reading">Stop Voice</string>
+    <string name="result_ask_family">Ask Family</string>
+    <string name="result_call_1930">Call Helpline 1930</string>
+    <string name="result_no_dialer">No phone dialler app found. Dial 1930 manually for cyber help.</string>
+    <string name="tts_unavailable">Voice pack for this language is not installed on this phone.</string>
+    <string name="family_who_for_title">Who is this phone for?</string>
+    <string name="family_who_for_self">Myself (Standard Mode)</string>
+    <string name="family_who_for_elder">Parent / Senior (Elder Mode)</string>
+    <string name="family_presets_title">Guardian Protection Presets</string>
+    <string name="family_preset_strict">Strict Risk Threshold &amp; Block Short Links</string>
+    <string name="family_preset_strict_sub">Automatically turned on when Elder Mode starts</string>
+    <string name="family_preset_kiosk">Kiosk Allowlist Only (Optional)</string>
+    <string name="family_preset_kiosk_sub">Allow only domains pre-approved in Guard lists</string>
+    <string name="elder_never_share_otp">Never share an OTP or UPI PIN with anyone.</string>
+    <string name="elder_verdict_safe">This looks safe. Double check before sending money.</string>
+    <string name="elder_verdict_risky">Be careful. Ask someone you trust before opening this.</string>
+    <string name="elder_verdict_blocked">Do not open this. Ask someone you trust.</string>
+
+    <!-- Stage 6: Spot the Scam Training Game -->
+    <string name="scam_game_title">Spot the Scam</string>
+    <string name="scam_game_subtitle">5-round visual quiz powered by QRShield\'s real checks.</string>
+    <string name="scam_help_title">About Spot the Scam</string>
+    <string name="scam_help_body">Each round gives a short real-world story and a synthetic web address. Decide whether to Open, Be careful, or Don\'t open. QRShield then runs its real on-device checks on that exact address and explains any trick in plain words. Addresses are synthetic examples and nothing is ever opened.</string>
+    <string name="scam_synthetic_badge">SYNTHETIC TRAINING DATA</string>
+    <string name="scam_diff_all">Mixed</string>
+    <string name="scam_diff_easy">Easy</string>
+    <string name="scam_diff_medium">Medium</string>
+    <string name="scam_diff_hard">Hard</string>
+    <string name="scam_round_progress">Round %1$d of %2$d</string>
+    <string name="scam_choice_open">Open</string>
+    <string name="scam_choice_careful">Be careful</string>
+    <string name="scam_choice_dont_open">Don\'t open</string>
+    <string name="scam_reveal_match">Spot on! Your call matches QRShield.</string>
+    <string name="scam_reveal_mismatch">Tricky one! See what QRShield found.</string>
+    <string name="scam_hard_case_tag">HARD CASE</string>
+    <string name="scam_badges_title">Streaks &amp; Learning Badges</string>
+    <string name="scam_badges_disclaimer">Badges are for fun and learning only — not an official security certification.</string>
+    <string name="scam_share_score">Share my score</string>
+    <string name="scam_play_again">Play another 5 rounds</string>
+    <string name="scam_next_round">Next Round</string>
+    <string name="scam_finish_session">See Session Summary</string>
+    <string name="scam_summary_title">Session Complete</string>
+
+    <!-- Stage 7: Verified Poster Studio -->
+    <string name="poster_title">Verified Poster Studio</string>
+    <string name="poster_subtitle">5-step wizard for shops, colleges &amp; events to print signed QR posters.</string>
+    <string name="poster_help_title">About Verified Poster Studio</string>
+    <string name="poster_help_body">Prove you own your website before signing a QR poster. QRShield keeps your private signing key encrypted on this phone, lets you publish the public key file at /.well-known/qrshield-keys.json, checks your site on tap, and exports print-ready A4 PDF, PNG, and SVG posters.</string>
+    <string name="poster_step_1">1. Website</string>
+    <string name="poster_step_2">2. Key Pair</string>
+    <string name="poster_step_3">3. Key File</string>
+    <string name="poster_step_4">4. Test Site</string>
+    <string name="poster_step_5">5. Poster</string>
+    <string name="poster_tagline">Scan with QRShield to verify this code</string>
+    <string name="poster_site_unverified">Complete Step 4 ("Test my site") to prove domain control before creating a signed poster.</string>
+    <string name="poster_honest_disclaimer">A signature proves the owner of this domain issued this code. It does not prove the business is honest.</string>
+    <string name="poster_expiry_reminder">Set Local Expiry Reminder (7d before)</string>
+    <string name="poster_no_calendar">No calendar app found to schedule local reminder.</string>
+
+    <!-- Stage 8: Privacy Center -->
+    <string name="privacy_center_title">Privacy Center &amp; Local Data</string>
+    <string name="privacy_center_subtitle">Everything stays on this phone. Nothing is ever sent without your tap.</string>
+    <string name="privacy_breakdown">Stored locally only: Scan history (%1$d), Trusted Spots (%2$d), Allow/Block rules (%3$d), tamper-evident audit log, Family PIN hash, Spot-the-Scam streaks, and encrypted poster keys. Live X-Ray camera frames are processed in RAM and discarded immediately; nothing uploads in the background.</string>
+    <string name="privacy_export_btn">Export my data</string>
+    <string name="privacy_delete_btn">Delete all data</string>
 </resources>

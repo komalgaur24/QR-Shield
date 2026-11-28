@@ -33,6 +33,7 @@ data class HttpFetchConfig(
     val productionMode: Boolean = true,
     val fixtureHosts: Set<String> = emptySet(),
     val dnsResolver: DnsResolver = DnsResolver { host -> InetAddress.getAllByName(host).toList() },
+    val testPortOverride: Int? = null,
 )
 
 data class SafeHttpResponse(
@@ -50,7 +51,7 @@ data class SafeHttpResponse(
 object SsrfSafeHttpClient {
 
     fun fetch(url: String, config: HttpFetchConfig = HttpFetchConfig()): SafeHttpResponse {
-        if (config.productionMode && config.fixtureHosts.isNotEmpty()) {
+        if (config.productionMode && (config.fixtureHosts.isNotEmpty() || config.testPortOverride != null)) {
             throw SsrfBlockedException("FIXTURE_HOSTS is rejected in production mode")
         }
 
@@ -83,7 +84,15 @@ object SsrfSafeHttpClient {
                 resolveAndValidateAll(host, config.dnsResolver)
             }
 
-            val port = if (uri.port != -1) uri.port else if (scheme == "https") 443 else 80
+            val port = if (isFixtureAllowed && config.testPortOverride != null) {
+                config.testPortOverride
+            } else if (uri.port != -1) {
+                uri.port
+            } else if (scheme == "https") {
+                443
+            } else {
+                80
+            }
             val pathAndQuery = buildString {
                 append((uri.rawPath ?: "").ifEmpty { "/" })
                 if (!uri.rawQuery.isNullOrEmpty()) append("?").append(uri.rawQuery)

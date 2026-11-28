@@ -54,12 +54,39 @@ fun AtmosphericGridBackground(modifier: Modifier = Modifier) {
         }
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(colors.accentPrimary.copy(alpha = if (colors.isDark) 0.14f else 0.08f), Color.Transparent),
+                colors = listOf(colors.accentPrimary.copy(alpha = if (colors.isDark) 0.15f else 0.09f), Color.Transparent),
                 center = Offset(size.width * 0.5f, size.height * 0.18f),
                 radius = size.width * 0.75f,
             ),
             center = Offset(size.width * 0.5f, size.height * 0.18f),
             radius = size.width * 0.75f,
+        )
+        // Subtle decorative bottom-corner radial accent + hex shield watermark
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(colors.accentSecondary.copy(alpha = if (colors.isDark) 0.08f else 0.05f), Color.Transparent),
+                center = Offset(size.width * 0.85f, size.height * 0.82f),
+                radius = size.width * 0.55f,
+            ),
+            center = Offset(size.width * 0.85f, size.height * 0.82f),
+            radius = size.width * 0.55f,
+        )
+        val hexR = 64.dp.toPx()
+        val hexCx = size.width * 0.88f
+        val hexCy = size.height * 0.14f
+        val hexPath = androidx.compose.ui.graphics.Path().apply {
+            for (i in 0 until 6) {
+                val rad = (i * 60.0 - 90.0) * (kotlin.math.PI / 180.0)
+                val px = hexCx + (kotlin.math.cos(rad) * hexR).toFloat()
+                val py = hexCy + (kotlin.math.sin(rad) * hexR).toFloat()
+                if (i == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            close()
+        }
+        drawPath(
+            path = hexPath,
+            color = colors.accentPrimary.copy(alpha = if (colors.isDark) 0.06f else 0.04f),
+            style = Stroke(width = 1.5f),
         )
     }
 }
@@ -105,6 +132,15 @@ fun QrViewfinderOverlay(
         drawRect(color = Color.Black.copy(alpha = 0.28f), topLeft = Offset(0f, top), size = Size(left, boxSide))
         drawRect(color = Color.Black.copy(alpha = 0.28f), topLeft = Offset(right, top), size = Size(size.width - right, boxSide))
 
+        // Subtle inner guide frame
+        drawRoundRect(
+            color = bracketColor.copy(alpha = 0.16f),
+            topLeft = Offset(left, top),
+            size = Size(boxSide, boxSide),
+            cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+            style = Stroke(width = 1.dp.toPx()),
+        )
+
         // Corner brackets (QR Finder Reticle)
         // Top-left
         drawLine(bracketColor, Offset(left, top), Offset(left + bracketLen, top), strokeW, cap = StrokeCap.Round)
@@ -118,6 +154,23 @@ fun QrViewfinderOverlay(
         // Bottom-right
         drawLine(bracketColor, Offset(right, bottom), Offset(right - bracketLen, bottom), strokeW, cap = StrokeCap.Round)
         drawLine(bracketColor, Offset(right, bottom), Offset(right, bottom - bracketLen), strokeW, cap = StrokeCap.Round)
+
+        // Decorative micro QR-finder squares inside top-left, top-right & bottom-left corners
+        val finderS = 9.dp.toPx()
+        val inset = 8.dp.toPx()
+        listOf(
+            Offset(left + inset, top + inset),
+            Offset(right - inset - finderS, top + inset),
+            Offset(left + inset, bottom - inset - finderS),
+        ).forEach { corner ->
+            drawRoundRect(
+                color = bracketColor.copy(alpha = 0.45f),
+                topLeft = corner,
+                size = Size(finderS, finderS),
+                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                style = Stroke(width = 1.5.dp.toPx()),
+            )
+        }
 
         // Sweeping scan beam inside viewfinder
         val beamY = top + 12.dp.toPx() + (boxSide - 24.dp.toPx()) * scanProgress

@@ -103,3 +103,18 @@ data class ListEntryEntity(
     val note: String,
     val createdAtMillis: Long,
 )
+
+@Entity(
+    tableName = "trusted_spots",
+    indices = [Index(value = ["registrableDomain"]), Index(value = ["createdAtMillis"])],
+)
+data class TrustedSpotEntity(
+    @PrimaryKey val spotId: String,
+    val name: String,
+    val registrableDomain: String,
+    val addressFingerprint: String,
+    val expectedDisplay: String,
+    val coarseLat: Double? = null,
+    val coarseLon: Double? = null,
+    val createdAtMillis: Long,
+)

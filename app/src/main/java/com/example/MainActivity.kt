@@ -50,24 +50,8 @@ class MainActivity : FragmentActivity() {
             "com.example.action.OPEN_PASTE" -> {
                 openPasteImmediately = true
             }
-            Intent.ACTION_SEND -> {
-                val mime = intent.type.orEmpty()
-                if (mime.startsWith("text/")) {
-                    val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(2048)
-                    if (!sharedText.isNullOrBlank()) {
-                        viewModel.analyzePayload(sharedText, ScanSource.SHARE_SHEET)
-                    }
-                } else if (mime.startsWith("image/")) {
-                    val imageUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        intent.getParcelableExtra(Intent.EXTRA_STREAM)
-                    }
-                    if (imageUri != null) {
-                        viewModel.analyzePickedImageUri(this, imageUri, userReportedSticker = false)
-                    }
-                }
+            Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
+                viewModel.handleIncomingShareIntent(this, intent)
             }
         }
     }
